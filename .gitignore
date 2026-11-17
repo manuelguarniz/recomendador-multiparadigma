@@ -1,0 +1,105 @@
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Empaquetado / distribución
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+pip-wheel-metadata/
+
+# =========================
+# Entornos virtuales
+# =========================
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# =========================
+# Testing / cobertura
+# =========================
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+.hypothesis/
+
+# Linters / type checkers
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+
+# =========================
+# Jupyter
+# =========================
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# =========================
+# Data y artefactos
+# =========================
+# Carpetas de datos crudos/generados en la raíz del proyecto.
+# Nota: recomendador/data/ NO se ignora (contiene el catálogo fuente laptops.json).
+/data/
+/datasets/
+/outputs/
+/output/
+/results/
+/reports/
+/models/
+/artifacts/
+/logs/
+/tmp/
+
+# Archivos de datos pesados o generados
+*.parquet
+*.feather
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.joblib
+*.npy
+*.npz
+*.sqlite
+*.sqlite3
+*.db
+*.zip
+*.tar.gz
+*.log
+
+# Experiment tracking
+mlruns/
+wandb/
+.dvc/cache/
+
+# Flask
+instance/
+.webassets-cache
+
+# =========================
+# Sistema operativo / IDEs
+# =========================
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~

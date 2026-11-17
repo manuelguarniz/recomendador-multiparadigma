@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import soles, specs, etiquetas_categoria with context %}
+{% block titulo %}{{ l.nombre }}{% endblock %}
+{% block clase_main %}angosto{% endblock %}
+{% block contenido %}
+<p class="volver"><a href="{{ url_for('ui.catalogo') }}">Volver al catálogo</a></p>
+<article class="ganadora">
+  <header>
+    <div>
+      <h1 class="titulo-detalle">{{ l.nombre }}</h1>
+      {{ etiquetas_categoria(categorias) }}
+    </div>
+    <p class="precio">{{ soles(l.precio) }}</p>
+  </header>
+  {{ specs(l) }}
+</article>
+<p class="bajada"><a href="{{ url_for('ui.cuestionario') }}">¿Es la indicada para ti? Responde el cuestionario.</a></p>
+{% endblock %}

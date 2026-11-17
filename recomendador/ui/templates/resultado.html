@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "_macros.html" import soles, specs, etiquetas_categoria with context %}
+{% block titulo %}Tu recomendación{% endblock %}
+{% block clase_main %}resultado{% endblock %}
+{% block contenido %}
+{% set inf = r.inferencia %}
+{% set perfil = txt.PERFILES[inf.perfil_principal] %}
+
+<div class="columna-principal">
+  <p class="volver"><a href="{{ url_for('ui.cuestionario') }}">Cambiar mis respuestas</a></p>
+  <h1 class="titular">Para tu perfil {{ perfil[0]|lower }}, te recomendamos:</h1>
+
+  {% if r.modo == 'flexible' %}
+  <div class="aviso aviso-flexible" role="status">
+    <p><strong>{{ txt.MODOS['flexible'] }}.</strong> Cada requisito que no cumplen baja su puntaje en 15&nbsp;%. Abajo indicamos qué les falta.</p>
+  </div>
+  {% endif %}
+
+  {% if not r.recomendaciones %}
+  <div class="aviso aviso-error" role="status">
+    <p><strong>No hay laptops con esos filtros.</strong> Sube el presupuesto, elige otro tamaño de pantalla o quita alguna marca excluida.</p>
+  </div>
+  {% else %}
+    {% set ganador = r.recomendaciones[0] %}
+    <article class="ganadora">
+      <header>
+        <div>
+          <h2><a href="{{ url_for('ui.detalle', laptop_id=ganador.laptop.id) }}">{{ ganador.laptop.nombre }}</a></h2>
+          {{ etiquetas_categoria(categorias.get(ganador.laptop.id)) }}
+        </div>
+        <div class="precio-puntaje">
+          <p class="precio">{{ soles(ganador.laptop.precio) }}</p>
+          <p class="puntaje"><span>{{ (ganador.puntaje * 100)|round|int }}</span> / 100</p>
+        </div>
+      </header>
+      {{ specs(ganador.laptop) }}
+      <div class="porque">
+        <h3>Por qué esta</h3>
+        <ul>
+          {% for razon in razones(ganador) %}<li>{{ razon }}</li>{% endfor %}
+          {% if r.modo == 'estricto' %}<li>Cumple los {{ inf.requisitos|length }} requisitos que dedujimos de tus respuestas.</li>{% endif %}
+        </ul>
+        {% if ganador.incumplidos %}
+        <p class="falta">Le falta: {% for a, n in ganador.incumplidos %}{{ txt.ATRIBUTOS[a]|lower }} {{ txt.NIVELES[n] }}{{ ", " if not loop.last }}{% endfor %}.</p>
+        {% endif %}
+      </div>
+    </article>
+
+    {% if r.recomendaciones|length > 1 %}
+    <h2 class="subtitulo">También te pueden servir</h2>
+    <div class="alternativas">
+      {% for item in r.recomendaciones[1:] %}
+      <article class="alternativa">
+        <h3><a href="{{ url_for('ui.detalle', laptop_id=item.laptop.id) }}">{{ item.laptop.nombre }}</a></h3>
+        <p class="precio">{{ soles(item.laptop.precio) }} <span class="puntaje-chico">{{ (item.puntaje * 100)|round|int }} / 100</span></p>
+        <ul>{% for razon in razones(item, 2) %}<li>{{ razon }}</li>{% endfor %}</ul>
+        {% if item.incumplidos %}
+        <p class="falta">Le falta: {% for a, n in item.incumplidos %}{{ txt.ATRIBUTOS[a]|lower }} {{ txt.NIVELES[n] }}{{ ", " if not loop.last }}{% endfor %}.</p>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endif %}
+</div>
+
+<aside class="decision" aria-labelledby="como">
+  <h2 id="como">Cómo se decidió</h2>
+
+  <section>
+    <h3>Reglas lógicas <span class="paradigma">kanren</span></h3>
+    <p class="nota">{{ perfil[1] }}</p>
+    <h4>Perfiles deducidos</h4>
+    <ul class="lista-razon">
+      {% for p, motivo in inf.perfiles %}
+      <li><strong>{{ txt.PERFILES[p][0] }}</strong>{% if p == inf.perfil_principal and motivo == 'uso' %} (principal){% endif %}, {{ txt.motivo_legible(motivo) }}</li>
+      {% endfor %}
+    </ul>
+    <h4>Requisitos deducidos</h4>
+    {% if inf.requisitos %}
+    <ul class="lista-razon">
+      {% for a, n, motivo in inf.requisitos %}
+      <li><strong>{{ txt.ATRIBUTOS[a] }} {{ txt.NIVELES[n] }} o más</strong>, {{ txt.motivo_legible(motivo) }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="nota">Ninguno en especial.</p>{% endif %}
+    <p class="conteo">
+      <strong>{{ inf.aptas|length }}</strong> de {{ r.total_candidatas }} laptops cumplen todos los requisitos.
+      {{ r.total_candidatas - inf.permitidas|length }} se descartaron por sistema operativo o marca.
+    </p>
+  </section>
+
+  <section>
+    <h3>Ranking ponderado <span class="paradigma">funcional</span></h3>
+    <p class="nota">De {{ r.total_catalogo }} laptops, {{ r.total_candidatas }} entran en tu presupuesto y tamaño. Cada criterio pesa así:</p>
+    <ul class="pesos">
+      {% for c, w in r.pesos|dictsort(by='value', reverse=true) %}
+      <li>
+        <span class="nombre">{{ txt.ATRIBUTOS[c] }}</span>
+        <span class="barra-peso" aria-hidden="true"><span style="width: {{ (w * 250)|round(1) }}%"></span></span>
+        <span class="valor">{{ (w * 100)|round|int }} %</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section>
+    <h3>Coordinación <span class="paradigma">imperativo</span></h3>
+    <p class="nota">Modo: {{ txt.MODOS[r.modo]|lower }}.</p>
+    <table class="tiempos">
+      <tbody>
+        <tr><th scope="row">Filtrado y hechos</th><td>{{ r.tiempos_ms.funcional_filtrado }} ms</td></tr>
+        <tr><th scope="row">Inferencia lógica</th><td>{{ r.tiempos_ms.logico_inferencia }} ms</td></tr>
+        <tr><th scope="row">Ranking</th><td>{{ r.tiempos_ms.funcional_ranking }} ms</td></tr>
+        <tr class="total"><th scope="row">Total</th><td>{{ r.tiempos_ms.total }} ms</td></tr>
+      </tbody>
+    </table>
+  </section>
+</aside>
+{% endblock %}

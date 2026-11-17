@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block clase_main %}angosto{% endblock %}
+{% block contenido %}
+<h1 class="titular">Responde 12 preguntas y te decimos qué laptop comprar.</h1>
+<p class="bajada">Usamos reglas sobre lo que necesitas y comparamos cada opción del catálogo. Al final verás por qué elegimos cada una.</p>
+
+{% if errores %}
+<div class="aviso aviso-error" role="alert">
+  <p><strong>Revisa las preguntas marcadas.</strong></p>
+  <ul>{% for campo, msg in errores.items() %}<li>{{ msg }} ({{ campo|replace('_', ' ') }})</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<form method="post" action="{{ url_for('ui.recomendar') }}" class="wizard" novalidate>
+  <ol class="pasos" aria-label="Progreso">
+    {% for paso in txt.PASOS %}<li data-paso-indicador="{{ loop.index0 }}">{{ paso.titulo }}</li>{% endfor %}
+    <li data-paso-indicador="{{ txt.PASOS|length }}">Marcas</li>
+  </ol>
+
+  {% for paso in txt.PASOS %}
+  <section class="paso" data-paso="{{ loop.index0 }}">
+    <h2>{{ loop.index }}. {{ paso.titulo }}</h2>
+    {% for p in paso.preguntas %}
+    <fieldset class="pregunta {% if p.campo in errores %}con-error{% endif %}">
+      <legend>{{ p.texto }}</legend>
+      <div class="teclado {% if p.tipo == 'escala' %}escala{% endif %}">
+        {% for valor, etiqueta in p.opciones %}
+        <label class="tecla">
+          <input type="radio" name="{{ p.campo }}" value="{{ valor }}"
+                 {% if valores.get(p.campo)|string == valor|string %}checked{% endif %}>
+          <span>{{ etiqueta }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      {% if p.extremos %}<div class="extremos"><span>{{ p.extremos[0] }}</span><span>{{ p.extremos[1] }}</span></div>{% endif %}
+    </fieldset>
+    {% endfor %}
+  </section>
+  {% endfor %}
+
+  <section class="paso" data-paso="{{ txt.PASOS|length }}">
+    <h2>{{ txt.PASOS|length + 1 }}. Marcas</h2>
+    <fieldset class="pregunta {% if 'marcas_excluidas' in errores %}con-error{% endif %}">
+      <legend>¿Hay alguna marca que prefieras evitar? <span class="opcional">Opcional</span></legend>
+      <div class="teclado">
+        {% for m in marcas %}
+        <label class="tecla">
+          <input type="checkbox" name="marcas_excluidas" value="{{ m }}" {% if m in excluidas %}checked{% endif %}>
+          <span>{{ m }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+  </section>
+
+  <div class="acciones">
+    <button type="button" class="boton secundario" data-accion="atras">Atrás</button>
+    <button type="button" class="boton" data-accion="siguiente">Siguiente</button>
+    <button type="submit" class="boton" data-accion="enviar">Ver mi recomendación</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('ui.static', filename='js/wizard.js') }}"></script>{% endblock %}

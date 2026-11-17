@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Historial{% endblock %}
+{% block contenido %}
+<h1 class="titular">Historial de consultas</h1>
+
+{% if not registros %}
+<p class="bajada">Todavía no hay consultas en esta sesión. <a href="{{ url_for('ui.cuestionario') }}">Haz la primera</a>.</p>
+{% else %}
+<dl class="resumen">
+  <div><dt>Consultas</dt><dd>{{ stats.consultas }}</dd></div>
+  <div><dt>Tiempo promedio</dt><dd>{{ stats.tiempo_promedio_ms }} ms</dd></div>
+  <div><dt>Tiempo máximo</dt><dd>{{ stats.tiempo_maximo_ms }} ms</dd></div>
+  <div><dt>Perfil más frecuente</dt><dd>{{ txt.PERFILES[stats.perfiles[0][0]][0] }}</dd></div>
+</dl>
+<div class="tabla-envoltura">
+<table class="tabla">
+  <thead><tr><th scope="col">N.º</th><th scope="col">Hora</th><th scope="col">Perfil</th><th scope="col">Modo</th><th scope="col">Recomendada</th><th scope="col" class="num">Tiempo</th></tr></thead>
+  <tbody>
+    {% for reg in registros %}
+    <tr>
+      <td>{{ reg.numero }}</td><td>{{ reg.fecha.strftime('%H:%M:%S') }}</td>
+      <td>{{ txt.PERFILES[reg.perfil][0] }}</td><td>{{ reg.modo|capitalize }}</td>
+      <td>{{ reg.recomendada or 'Ninguna' }}</td><td class="num">{{ reg.tiempo_total_ms }} ms</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}
