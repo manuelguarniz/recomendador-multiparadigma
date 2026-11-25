@@ -2,7 +2,7 @@
 import pytest
 
 from recomendador.controller import ErrorValidacion, RecomendadorController
-from recomendador.data import CatalogoEnMemoria, HistorialEnMemoria, PreguntasJSON
+from recomendador.data import CatalogoEnMemoria, HistorialEnMemoria, PreguntasCSV
 
 
 def test_validacion_convierte_tipos(controlador, formulario):
@@ -67,7 +67,7 @@ def test_alternativas_no_incluyen_marcas_excluidas(controlador, formulario):
 def test_sin_resultados_si_el_catalogo_no_tiene_ese_so(catalogo, formulario):
     # Catálogo sin Linux: con SO=Linux no hay laptops ni dentro ni fuera del presupuesto
     sin_linux = CatalogoEnMemoria([l for l in catalogo if l.so != "LINUX"])
-    ctrl = RecomendadorController(sin_linux, HistorialEnMemoria(), PreguntasJSON())
+    ctrl = RecomendadorController(sin_linux, HistorialEnMemoria(), PreguntasCSV())
     r = ctrl.procesar(formulario(nivel_tecnico=3, so="LINUX"))
     assert r.modo == "sin_resultados" and r.recomendaciones == ()
     assert ctrl.historial[0].recomendada is None

@@ -11,13 +11,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from recomendador.data.catalogo_json import CatalogoEnMemoria, CatalogoJSON, validar_catalogo
+from recomendador.data.catalogo_csv import CatalogoCSV, CatalogoEnMemoria, validar_catalogo
 from recomendador.data.historial_memoria import HistorialEnMemoria
 from recomendador.data.interfaces import (
     ErrorCatalogo, ErrorDatos, ErrorPreguntas, RepositorioCatalogo, RepositorioHistorial,
     RepositorioPreguntas,
 )
-from recomendador.data.preguntas_json import PreguntasJSON, construir_arbol
+from recomendador.data.preguntas_csv import PreguntasCSV, construir_arbol
 
 
 @dataclass(frozen=True)
@@ -28,13 +28,13 @@ class Repositorios:
 
 
 def repositorios_por_defecto() -> Repositorios:
-    """Implementaciones actuales: catálogo y preguntas en JSON, historial en memoria."""
-    return Repositorios(catalogo=CatalogoJSON(), historial=HistorialEnMemoria(), preguntas=PreguntasJSON())
+    """Implementaciones actuales: catálogo y preguntas en CSV, historial en memoria."""
+    return Repositorios(catalogo=CatalogoCSV(), historial=HistorialEnMemoria(), preguntas=PreguntasCSV())
 
 
 __all__ = [
     "Repositorios", "repositorios_por_defecto",
     "RepositorioCatalogo", "RepositorioHistorial", "RepositorioPreguntas",
-    "CatalogoJSON", "CatalogoEnMemoria", "HistorialEnMemoria", "PreguntasJSON",
+    "CatalogoCSV", "CatalogoEnMemoria", "HistorialEnMemoria", "PreguntasCSV",
     "ErrorDatos", "ErrorCatalogo", "ErrorPreguntas", "construir_arbol", "validar_catalogo",
 ]

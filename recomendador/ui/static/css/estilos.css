@@ -426,3 +426,9 @@ progress.progreso-barra::-moz-progress-bar { background: var(--led); border-radi
 @media (max-width: 560px) {
   .timeline button { font-size: .72rem; padding: .2rem .5rem; }
 }
+
+/* Enlace a la tienda */
+.acciones-compra { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 1rem 0 0; }
+.boton.comprar { text-decoration: none; display: inline-block; }
+.alternativa .boton.comprar { margin-top: .5rem; font-size: .9rem; }
+.nota-precio { font-size: .85rem; color: var(--grafito); opacity: .75; }

@@ -1,5 +1,5 @@
 """Textos de la interfaz: nombres legibles de perfiles, atributos, motivos, modos y roles.
-Las preguntas y sus opciones viven en la capa de datos (`data/preguntas.json`)."""
+Las preguntas y sus opciones viven en la capa de datos (`data/preguntas/*.csv`)."""
 
 PERFILES = {
     "ESTUDIANTE": ("Estudiante", "Batería, ligereza y buen precio pesan más que la potencia."),
@@ -27,6 +27,12 @@ MOTIVOS = {
     "cpu_gama": "por la gama de procesador que pediste", "ram_min": "por la RAM mínima que pediste",
     "peso_max": "por el peso máximo que toleras", "horas_bateria": "por las horas que la usarás sin enchufe",
     "gpu": "por la tarjeta gráfica que necesitas",
+    "fluidez": "por la fluidez que buscas en los juegos", "streaming": "porque transmitirás o grabarás partidas",
+    "multitarea": "por la cantidad de cosas que abres a la vez", "desarrollo": "por el tipo de desarrollo que harás",
+    "software_ingenieria": "por el software de ingeniería que usarás", "edicion": "por el contenido que editarás",
+    "ia_local": "porque ejecutarás modelos de IA en la laptop",
+    "calidad_pantalla": "por la calidad de imagen que pediste",
+    "clases_virtuales": "por tus clases o reuniones virtuales", "uso_compartido": "porque la compartirán varias personas",
 }
 
 SISTEMAS = {"WINDOWS": "Windows", "MACOS": "macOS", "LINUX": "Linux"}

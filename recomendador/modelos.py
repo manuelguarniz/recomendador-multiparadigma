@@ -80,6 +80,7 @@ class Laptop:
     peso_kg: float
     bateria_horas: float
     so: str
+    link_compra: str = ""            # URL de la ficha en la tienda (vacío si no hay)
 
     @property
     def nombre(self) -> str:

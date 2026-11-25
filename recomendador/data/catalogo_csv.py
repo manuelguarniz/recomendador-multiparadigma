@@ -1,13 +1,16 @@
-"""CAPA DE DATOS — catálogo de laptops leído de un archivo JSON (con caché)."""
+"""CAPA DE DATOS — catálogo de laptops leído de un archivo CSV (con caché)."""
 from __future__ import annotations
 
-import json
+import csv
+from dataclasses import fields
 from pathlib import Path
 
 from recomendador.data.interfaces import ErrorCatalogo
 from recomendador.modelos import Laptop
 
-RUTA_CATALOGO = Path(__file__).resolve().parent / "laptops.json"
+RUTA_CATALOGO = Path(__file__).resolve().parent / "laptops.csv"
+# Tipo de cada columna según el dataclass Laptop (el CSV solo trae texto)
+_TIPOS = {"int": int, "float": float, "str": str}
 MINIMO_LAPTOPS = 10
 
 
@@ -31,8 +34,8 @@ def validar_catalogo(registros: list[dict]) -> tuple[Laptop, ...]:
     return tuple(laptops)
 
 
-class CatalogoJSON:
-    """Implementa RepositorioCatalogo sobre `laptops.json`."""
+class CatalogoCSV:
+    """Implementa RepositorioCatalogo sobre `laptops.csv` (una fila por laptop)."""
 
     def __init__(self, ruta: Path | str = RUTA_CATALOGO) -> None:
         self._ruta = Path(ruta)
@@ -51,12 +54,28 @@ class CatalogoJSON:
 
     def _cargar(self) -> tuple[Laptop, ...]:
         try:
-            registros = json.loads(self._ruta.read_text(encoding="utf-8"))
+            with self._ruta.open(encoding="utf-8", newline="") as archivo:
+                filas = list(csv.DictReader(archivo))
         except FileNotFoundError as error:
             raise ErrorCatalogo(f"No se encontró el catálogo en {self._ruta}") from error
-        except json.JSONDecodeError as error:
-            raise ErrorCatalogo(f"El catálogo no es un JSON válido: {error}") from error
-        return validar_catalogo(registros)
+        return validar_catalogo([convertir_fila(fila, numero) for numero, fila in enumerate(filas, start=2)])
+
+
+def convertir_fila(fila: dict[str, str], numero: int = 0) -> dict:
+    """Convierte los textos de una fila CSV a los tipos que declara `Laptop`.
+    Las columnas desconocidas se conservan para que `validar_catalogo` las reporte."""
+    tipos = {c.name: _TIPOS.get(c.type if isinstance(c.type, str) else c.type.__name__, str)
+             for c in fields(Laptop)}
+    registro: dict = {}
+    for columna, texto in fila.items():
+        if columna is None:
+            raise ErrorCatalogo(f"Línea {numero}: tiene más valores que columnas")
+        texto = (texto or "").strip()
+        try:
+            registro[columna] = tipos.get(columna, str)(texto)
+        except ValueError as error:
+            raise ErrorCatalogo(f"Línea {numero}: '{columna}' no es un número válido ({texto!r})") from error
+    return registro
 
 
 class CatalogoEnMemoria:

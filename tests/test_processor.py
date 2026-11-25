@@ -15,7 +15,8 @@ def test_prefiltrar_respeta_presupuesto_y_pantalla(catalogo, prefs):
 
 
 def test_presupuesto_maximo_no_filtra_por_precio(catalogo, prefs):
-    assert len(tf.prefiltrar(catalogo, prefs(presupuesto=5))) == len(catalogo)
+    assert len(tf.prefiltrar(catalogo, prefs(presupuesto=6))) == len(catalogo)
+    assert all(l.precio <= 10000 for l in tf.prefiltrar(catalogo, prefs(presupuesto=5)))
 
 
 @pytest.mark.parametrize("valor, esperado", [(10, "baja"), (60, "media"), (90, "alta")])

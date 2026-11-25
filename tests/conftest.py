@@ -2,7 +2,7 @@ import pytest
 
 from recomendador import create_app
 from recomendador.controller import RecomendadorController
-from recomendador.data import CatalogoJSON, HistorialEnMemoria, PreguntasJSON
+from recomendador.data import CatalogoCSV, HistorialEnMemoria, PreguntasCSV
 from recomendador.modelos import Preferencias
 from recomendador.processor import hechos_exigencias
 
@@ -15,6 +15,10 @@ FORMULARIO_BASE = {
     # rama técnica (se ignoran si la persona cae en la rama básica)
     "virtualizacion": "no", "cpu_gama": "indiferente", "ram_min": 8, "peso_max": "indiferente",
     "horas_bateria": "corta", "gpu": "integrada",
+    # preguntas que solo se activan en ciertos usos/etapas (valores neutros)
+    "fluidez": "estandar", "streaming": "no", "multitarea": "pocas", "desarrollo": "web",
+    "software_ingenieria": "calculo", "edicion": "fotos", "ia_local": "no", "calidad_pantalla": "normal",
+    "clases_virtuales": "no", "uso_compartido": "no",
 }
 
 # Respuestas ya resueltas (todas las preguntas + derivados), para probar processor y lógica.
@@ -24,12 +28,15 @@ RESPUESTAS_BASE = {
     "virtualizacion": "no", "cpu_gama": "indiferente", "ram_min": 8, "portabilidad": 2,
     "peso_max": "indiferente", "bateria": 3, "horas_bateria": "corta", "gpu": "integrada",
     "almacenamiento": 2, "anios_uso": 2, "pantalla": "indiferente", "so": "indiferente",
+    "fluidez": "estandar", "streaming": "no", "multitarea": "pocas", "desarrollo": "web",
+    "software_ingenieria": "calculo", "edicion": "fotos", "ia_local": "no", "calidad_pantalla": "normal",
+    "clases_virtuales": "no", "uso_compartido": "no",
 }
 
 
 @pytest.fixture(scope="session")
 def arbol():
-    return PreguntasJSON().arbol()
+    return PreguntasCSV().arbol()
 
 
 @pytest.fixture(scope="session")
@@ -39,7 +46,7 @@ def exigencias(arbol):
 
 @pytest.fixture
 def catalogo():
-    return CatalogoJSON().listar()
+    return CatalogoCSV().listar()
 
 
 @pytest.fixture
@@ -63,7 +70,7 @@ def formulario():
 
 @pytest.fixture
 def controlador():
-    return RecomendadorController(CatalogoJSON(), HistorialEnMemoria(), PreguntasJSON())
+    return RecomendadorController(CatalogoCSV(), HistorialEnMemoria(), PreguntasCSV())
 
 
 @pytest.fixture

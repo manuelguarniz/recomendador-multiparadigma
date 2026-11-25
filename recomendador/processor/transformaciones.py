@@ -18,7 +18,7 @@ from recomendador.modelos import ArbolPreguntas, Laptop, Preferencias, RangoEdad
 Predicado = Callable[[Laptop], bool]
 
 # Presupuesto (respuesta 1..5) -> precio máximo en soles
-PRECIO_MAXIMO: dict[int, float] = {1: 2000, 2: 3500, 3: 5000, 4: 7000, 5: float("inf")}
+PRECIO_MAXIMO: dict[int, float] = {1: 2000, 2: 3500, 3: 5000, 4: 7000, 5: 10000, 6: float("inf")}
 
 RANGOS_PANTALLA: dict[str, tuple[float, float]] = {
     "13-14": (13.0, 14.9),

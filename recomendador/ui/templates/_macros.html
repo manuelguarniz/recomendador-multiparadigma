@@ -7,12 +7,16 @@ S/ {{ "{:,.0f}".format(precio) }}
   <div><dt>Procesador</dt><dd>{{ l.cpu }}</dd></div>
   <div><dt>Gráfica</dt><dd>{{ l.gpu }}</dd></div>
   <div><dt>Memoria</dt><dd>{{ l.ram_gb }} GB</dd></div>
-  <div><dt>Almacenamiento</dt><dd>{{ "1 TB" if l.almacenamiento_gb >= 1000 else l.almacenamiento_gb ~ " GB" }} SSD</dd></div>
+  <div><dt>Almacenamiento</dt><dd>{{ (l.almacenamiento_gb // 1000) ~ " TB" if l.almacenamiento_gb >= 1000 else l.almacenamiento_gb ~ " GB" }} SSD</dd></div>
   <div><dt>Pantalla</dt><dd>{{ l.pantalla_pulg }}"</dd></div>
   <div><dt>Peso</dt><dd>{{ l.peso_kg }} kg</dd></div>
   <div><dt>Batería</dt><dd>hasta {{ l.bateria_horas|round(0)|int }} h</dd></div>
   <div><dt>Sistema</dt><dd>{{ txt.SISTEMAS[l.so] }}</dd></div>
 </dl>
+{%- endmacro %}
+
+{% macro comprar(l, clase="boton") -%}
+{% if l.link_compra %}<a class="{{ clase }} comprar" href="{{ l.link_compra }}" target="_blank" rel="noopener noreferrer">Ver en tienda</a>{% endif %}
 {%- endmacro %}
 
 {% macro etiquetas_categoria(cats) -%}

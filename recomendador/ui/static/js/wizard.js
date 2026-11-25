@@ -1,5 +1,5 @@
 // Wizard adaptativo: una pregunta por pantalla, timeline y progreso dinámico.
-// Evalúa las MISMAS condiciones del árbol (data/preguntas.json) que el servidor
+// Evalúa las MISMAS condiciones del árbol (data/preguntas/*.csv) que el servidor
 // resuelve con kanren; el servidor vuelve a validar todo al enviar.
 (function () {
   const form = document.querySelector(".wizard");

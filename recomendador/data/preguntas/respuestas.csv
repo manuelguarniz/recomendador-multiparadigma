@@ -1,0 +1,96 @@
+pregunta_id,valor,texto_basico,texto_tecnico,exige,impacto_en_pesos
+uso,estudios,Tareas del colegio o la universidad,Estudios y ofimática,,
+uso,multimedia,"Navegar, ver videos y series",Navegación y multimedia en casa,,
+uso,programacion,Aprender a programar,Programación y desarrollo de software,,
+uso,diseno,"Dibujar, editar fotos o videos","Diseño, edición de video o 3D",,
+uso,gaming,Jugar videojuegos,Gaming,,
+uso,ingenieria,"Ingeniería, planos o datos","Ingeniería, CAD o ciencia de datos",,
+presupuesto,1,Menos de S/2000,,,
+presupuesto,2,S/2000 – 3500,,,
+presupuesto,3,S/3500 – 5000,,,
+presupuesto,4,S/5000 – 7000,,,
+presupuesto,5,S/7000 – 10 000,,,
+presupuesto,6,Más de S/10 000,,,
+prioridad,rendimiento,Que sea rápida,Máximo rendimiento,,cpu:0.05; gpu:0.05; precio:-0.05
+prioridad,valor,Que cueste lo menos posible,Mejor relación precio/especificaciones,,precio:0.1
+prioridad,equilibrio,Un equilibrio,,,
+nivel_tecnico,1,Lo básico,,,
+nivel_tecnico,2,Me defiendo,,,
+nivel_tecnico,3,Bastante,,,
+juegos,1,"Juegos sencillos (Minecraft, Roblox)","eSports y juegos ligeros (Valorant, LoL)",,
+juegos,2,Juegos con gráficos realistas,Títulos AAA exigentes,gpu:alta,gpu:0.1
+carga,ligera,"Solo navegador, Word y videos",,,
+carga,media,Algo más: muchas pestañas o edición sencilla,,cpu:media,cpu:0.05
+carga,pesada,"Programas pesados: editar video, diseñar o juegos con gráficos",,cpu:media; ram:media,cpu:0.05; gpu:0.05
+virtualizacion,no,No,,,
+virtualizacion,ocasional,Ocasionalmente (1–2 contenedores o una VM),,ram:media,ram:0.05
+virtualizacion,intensivo,Intensivo (varias VMs o clústeres locales),,ram:alta; cpu:media,ram:0.1; cpu:0.05
+cpu_gama,indiferente,Sin preferencia,,,
+cpu_gama,media,Core i5 / Core 5 / Ultra 5 · Ryzen 5 · Apple M,,cpu:media,
+cpu_gama,alta,Core i7–i9 / Ultra 7–9 · Ryzen 7–9 · Apple M Pro/Max,,cpu:alta,cpu:0.05
+ram_min,8,8 GB,,,
+ram_min,16,16 GB,,ram:media,
+ram_min,32,32 GB o más,,ram:alta,ram:0.05
+ram_min,64,64 GB (estaciones de trabajo),,ram:alta,ram:0.1
+portabilidad,3,"Sí, todos los días",,portabilidad:alta; bateria:media,portabilidad:0.08; bateria:0.05
+portabilidad,2,A veces,,portabilidad:media,
+portabilidad,1,Casi nunca sale de casa,,,
+peso_max,indiferente,Me da igual,,,
+peso_max,hasta_2,Hasta 2 kg,,portabilidad:media,
+peso_max,ligera,1.5 kg o menos,,portabilidad:alta,portabilidad:0.08
+bateria,1,1,,,
+bateria,2,2,,,
+bateria,3,3,,,
+bateria,4,4,,bateria:media,bateria:0.05
+bateria,5,5,,bateria:alta,bateria:0.05
+horas_bateria,corta,Menos de 7 h,,,
+horas_bateria,media,De 7 a 10 h,,bateria:media,
+horas_bateria,larga,11 h o más,,bateria:alta,bateria:0.08
+gpu,integrada,Integrada (suficiente para mi trabajo),,,
+gpu,dedicada,Dedicada de entrada (RTX 3050 / 4050 / 5050),,gpu:media,gpu:0.05
+gpu,potente,Dedicada potente (RTX 5060 / 5070 o superior),,gpu:alta,gpu:0.1
+almacenamiento,1,"Poco, uso la nube",256 GB,,
+almacenamiento,2,Lo normal,512 GB,almacenamiento:media,
+almacenamiento,3,"Mucho: fotos, videos, juegos",1 TB o más,almacenamiento:alta,almacenamiento:0.05
+almacenamiento,4,Muchísimo: proyectos de video o bibliotecas de juegos,2 TB o más,almacenamiento:alta,almacenamiento:0.1
+anios_uso,1,2 a 3 años,,,
+anios_uso,2,4 a 5 años,,,
+anios_uso,3,Más de 5 años,,ram:media,ram:0.05
+pantalla,indiferente,Me da igual,Cualquiera,,
+pantalla,13-14,Pequeña y liviana (13–14″),13 a 14 pulgadas,,
+pantalla,15-16,Mediana (15–16″),15 a 16 pulgadas,,
+pantalla,17+,Grande (17″ o más),17 o más,,
+so,indiferente,Me es indiferente,,,
+so,WINDOWS,Windows,,,
+so,MACOS,macOS (Apple),macOS,,
+so,LINUX,Linux (o sin sistema operativo),Linux / FreeDOS,,
+fluidez,estandar,"Que se vean bien, sin trabarse",60 FPS en calidad media,,
+fluidez,alto,Lo más fluido posible para competir,120 FPS o más en pantalla de 144 Hz+,gpu:alta; pantalla:media,gpu:0.05; pantalla:0.03
+streaming,no,No,No,,
+streaming,ocasional,A veces grabo o transmito,Ocasionalmente (codificación por GPU),cpu:media,cpu:0.03
+streaming,frecuente,Transmito seguido,Streaming frecuente con overlays y chat,cpu:alta; ram:media,cpu:0.05; ram:0.05
+multitarea,pocas,Una o dos cosas a la vez,,,
+multitarea,varias,"Varias pestañas, música y documentos",,ram:media,ram:0.03
+multitarea,muchas,Muchísimas ventanas y programas abiertos,,ram:alta,ram:0.05
+desarrollo,web,"Web o backend (VS Code, Node, Python, Java)",,,
+desarrollo,movil,"Apps móviles (Android Studio, emuladores, Xcode)",,cpu:media; ram:media,ram:0.05
+desarrollo,datos_ia,"Ciencia de datos o IA (Jupyter, PyTorch)",,ram:alta; gpu:media,ram:0.05; gpu:0.05
+desarrollo,videojuegos,"Videojuegos (Unity, Unreal Engine)",,cpu:media; gpu:alta,gpu:0.08
+software_ingenieria,calculo,"Excel, MATLAB o programas de cálculo","Ofimática, MATLAB, Python",,
+software_ingenieria,cad_2d,Planos en 2D (AutoCAD),"CAD 2D (AutoCAD, QGIS)",gpu:media,
+software_ingenieria,cad_3d,"Modelado 3D (SolidWorks, Revit, Civil 3D)","CAD/BIM 3D (SolidWorks, Revit)",cpu:alta; gpu:media; ram:media,gpu:0.05
+software_ingenieria,simulacion,"Simulaciones o modelos grandes (ANSYS, ETABS, IA)",Simulación FEA/CFD o entrenamiento de modelos,cpu:alta; ram:alta; gpu:media,cpu:0.05; ram:0.05
+edicion,fotos,"Fotos, dibujo o diseño gráfico","Fotografía e ilustración (Photoshop, Illustrator)",,
+edicion,video_hd,Videos para redes sociales,"Video Full HD (Premiere, DaVinci, CapCut)",cpu:media; ram:media,cpu:0.03
+edicion,video_4k,Videos largos en 4K o animación 3D,"Video 4K, motion graphics o render 3D (Blender)",cpu:alta; gpu:media; ram:alta,gpu:0.05; ram:0.05
+ia_local,no,No,,,
+ia_local,ligera,Modelos pequeños o asistentes con NPU,,ram:media,ram:0.03
+ia_local,pesada,"Modelos grandes con GPU (7B+ parámetros, Stable Diffusion)",,gpu:alta; ram:alta,gpu:0.05; ram:0.05
+calidad_pantalla,normal,Me basta una pantalla normal,IPS Full HD estándar,,
+calidad_pantalla,buena,Colores vivos y buena nitidez,2K o 100% sRGB,pantalla:media,pantalla:0.03
+calidad_pantalla,premium,"La mejor posible (OLED, colores reales)","OLED, mini-LED o DCI-P3",pantalla:alta,pantalla:0.05
+clases_virtuales,no,Pocas o ninguna,Menos de 1 h al día,,
+clases_virtuales,algunas,Algunas a la semana,1 a 3 h al día,,
+clases_virtuales,diarias,"Todos los días, varias horas",Más de 3 h al día,bateria:media,bateria:0.05
+uso_compartido,no,"No, será solo mía",,,
+uso_compartido,si,"Sí, la usará más de una persona",,almacenamiento:media,almacenamiento:0.03

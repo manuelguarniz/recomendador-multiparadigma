@@ -68,7 +68,7 @@ Abrir http://127.0.0.1:5000
 ### Pruebas y evaluación
 
 ```bash
-pytest -v                       # 118 pruebas: datos, funcional, lógico, wizard, controlador, web y escenarios
+pytest -v                       # 130 pruebas: datos, funcional, lógico, wizard, controlador, web y escenarios
 python evaluacion.py            # tabla de escenarios: rama, n.º de preguntas, perfil, modo, recomendación y tiempos
 python evaluacion.py --rep 100  # más repeticiones por escenario
 ```
@@ -83,11 +83,11 @@ python evaluacion.py --rep 100  # más repeticiones por escenario
 | Web | Flask ≥ 3.0 (Werkzeug, Jinja2) | *Application factory* `create_app()` y un *blueprint* `ui` con plantillas y estáticos |
 | Lógica | miniKanren ≥ 1.0.3 (`import kanren`) | `Relation`, `facts`, `run`, `conde`, `lall`, `membero`, `eq`, `neq` |
 | Funcional | Biblioteca estándar | `functools.reduce`, `map`, `filter`, `lambda`, `dataclasses.replace`, `types.MappingProxyType` |
-| Datos | JSON + memoria, detrás de `Protocol` | [`laptops.json`](recomendador/data/laptops.json) (22 laptops), [`preguntas.json`](recomendador/data/preguntas.json) (19 preguntas, 2 alertas), historial en memoria |
+| Datos | CSV + memoria, detrás de `Protocol` | [`laptops.csv`](recomendador/data/laptops.csv) (108 laptops), banco de preguntas en [`data/preguntas/`](recomendador/data/preguntas/) (29 preguntas, 95 respuestas, 6 alertas), historial en memoria |
 | Frontend | HTML + CSS + JS sin frameworks | Wizard adaptativo ([`wizard.js`](recomendador/ui/static/js/wizard.js)), `<progress>` nativo y laptop 3D ([`laptop3d.js`](recomendador/ui/static/js/laptop3d.js), Three.js 0.180 desde CDN) |
 | Pruebas | pytest ≥ 8.0 | Fixtures en [`conftest.py`](tests/conftest.py), pruebas parametrizadas, cliente de pruebas de Flask y catálogos en memoria |
 
-**Catálogo actual:** 22 laptops de 7 marcas (Lenovo 5, ASUS 5, HP 4, Acer 3, Apple 3, MSI 1, Dell 1). Por sistema operativo: Windows 18, macOS 3 y Linux 1. Los precios van de S/1399 a S/9499.
+**Catálogo actual:** 108 laptops de 8 marcas (Lenovo 38, ASUS 19, HP 15, Acer 10, Apple 10, MSI 7, Dell 7, Samsung 2). Por sistema operativo: Windows 90, macOS 10 y Linux 8 (los equipos vendidos con FreeDOS se clasifican como Linux). Los precios van de S/1399 a S/25 999. Las 22 laptops originales se conservan; las 86 nuevas son modelos a la venta en Falabella Perú (precio de internet sin tarjeta, consultado el 24-11-2026) e incluyen `link_compra`, el enlace a su ficha. CPU, GPU, RAM, almacenamiento y pantalla salen de la ficha de la tienda; `cpu_score`, `gpu_score`, `pantalla_score`, peso y batería son estimaciones en la misma escala que el catálogo original.
 
 Cada laptop tiene estos campos: `id`, `marca`, `modelo`, `precio`, `cpu`, `cpu_score`, `gpu`, `gpu_score`, `ram_gb`, `almacenamiento_gb`, `pantalla_pulg`, `pantalla_score`, `peso_kg`, `bateria_horas` y `so`.
 
@@ -125,14 +125,14 @@ flowchart LR
 
     subgraph DATA["data · repositorios"]
         I{{"interfaces.py<br/>Protocol"}}
-        CJ["CatalogoJSON"]
-        PJ["PreguntasJSON"]
+        CJ["CatalogoCSV"]
+        PJ["PreguntasCSV"]
         HM["HistorialEnMemoria"]
     end
 
     M["modelos.py<br/>dataclasses inmutables"]
-    JL[("laptops.json")]
-    JP[("preguntas.json")]
+    JL[("laptops.csv")]
+    JP[("preguntas/*.csv")]
     CDN[["CDN<br/>Three.js · Google Fonts"]]
 
     U -- HTTP --> R
@@ -167,7 +167,7 @@ flowchart LR
 | Arranque | [`app.py`](app.py), [`recomendador/__init__.py`](recomendador/__init__.py) | `create_app()` pide los repositorios a la capa de datos, crea el controlador y registra el blueprint | — |
 | Modelos | [`modelos.py`](recomendador/modelos.py) | `Laptop`, `ArbolPreguntas`/`Pregunta`/`Opcion`/`Clausula`, `Preferencias`, `Inferencia`, `Recomendacion`, `PerfilBusqueda`, `Resultado`, `RegistroConsulta` | Ninguno (inmutables) |
 | Datos | [`interfaces.py`](recomendador/data/interfaces.py) | Contratos `RepositorioCatalogo`, `RepositorioPreguntas` y `RepositorioHistorial`, y sus errores | — |
-| Datos | [`catalogo_json.py`](recomendador/data/catalogo_json.py), [`preguntas_json.py`](recomendador/data/preguntas_json.py), [`historial_memoria.py`](recomendador/data/historial_memoria.py) | Implementaciones actuales; validan los datos al cargarlos | Lectura de disco, estado en memoria |
+| Datos | [`catalogo_csv.py`](recomendador/data/catalogo_csv.py), [`preguntas_csv.py`](recomendador/data/preguntas_csv.py), [`historial_memoria.py`](recomendador/data/historial_memoria.py) | Implementaciones actuales; validan los datos al cargarlos | Lectura de disco, estado en memoria |
 | Controller | [`recomendador_controller.py`](recomendador/controller/recomendador_controller.py) | Datos personales, recorrido del árbol (bucle `for`), orquestación, decisión del modo, historial, estadísticas y tiempos | Escribe en el historial |
 | Processor | [`transformaciones.py`](recomendador/processor/transformaciones.py) | Predicados, composición, discretización, edad → etapa, árbol → hechos `preferencia_exige`, respuestas → ajustes de pesos | Ninguno (funciones puras) |
 | Processor | [`ranking.py`](recomendador/processor/ranking.py) | Pesos por perfil, ajustes, normalización min-max, suma ponderada, pesos agregados, 4 roles y razones | Ninguno (funciones puras) |
@@ -195,16 +195,16 @@ classDiagram
         +agregar(registro) RegistroConsulta
         +listar() tuple~RegistroConsulta~
     }
-    class CatalogoJSON
+    class CatalogoCSV
     class CatalogoEnMemoria
-    class PreguntasJSON
+    class PreguntasCSV
     class HistorialEnMemoria
     class CatalogoSQL:::futuro
     class HistorialSQL:::futuro
-    RepositorioCatalogo <|.. CatalogoJSON
+    RepositorioCatalogo <|.. CatalogoCSV
     RepositorioCatalogo <|.. CatalogoEnMemoria
     RepositorioCatalogo <|.. CatalogoSQL
-    RepositorioPreguntas <|.. PreguntasJSON
+    RepositorioPreguntas <|.. PreguntasCSV
     RepositorioHistorial <|.. HistorialEnMemoria
     RepositorioHistorial <|.. HistorialSQL
     RecomendadorController --> RepositorioCatalogo
@@ -322,7 +322,7 @@ sequenceDiagram
     actor U as Usuario
     participant R as routes.py
     participant C as RecomendadorController
-    participant D as data (PreguntasJSON)
+    participant D as data (PreguntasCSV)
     participant L as logic_rules (kanren)
     participant JS as wizard.js
 
@@ -459,7 +459,7 @@ flowchart TD
 
 ### 5.1 Wizard adaptativo
 
-El árbol de preguntas ([`preguntas.json`](recomendador/data/preguntas.json)) declara para cada pregunta su **rama** (`todos`, `basico` o `tecnico`), su **condición de activación**, sus **reglas de poda**, su **valor por defecto** y, para cada opción, lo que **exige** (requisito duro) y su **impacto en los pesos** (ajuste blando). El esquema completo, el árbol actual y la comparación de recorridos están en [docs/wizard-adaptativo.md](docs/wizard-adaptativo.md).
+El árbol de preguntas (CSV en [`data/preguntas/`](recomendador/data/preguntas/)) declara para cada pregunta su **rama** (`todos`, `basico` o `tecnico`), su **condición de activación**, sus **reglas de poda**, su **valor por defecto** y, para cada opción, lo que **exige** (requisito duro) y su **impacto en los pesos** (ajuste blando). El esquema completo, el árbol actual y la comparación de recorridos están en [docs/wizard-adaptativo.md](docs/wizard-adaptativo.md).
 
 ```prolog
 % logic_rules/wizard.py — las condiciones del árbol se resuelven como metas kanren
@@ -563,8 +563,8 @@ Si no quedan laptops distintas, el rol se suma a la que ya lo gana.
 **Indicadores de éxito.**
 
 - Los 7 escenarios de referencia obtienen el perfil y el modo esperados ([`test_escenarios.py`](tests/test_escenarios.py)).
-- Un escolar responde como máximo 8 preguntas; un perfil técnico, como máximo 14.
-- Tiempo del motor < 200 ms por consulta (hoy: 27 ms en promedio y 66 ms como máximo).
+- Un escolar responde como máximo 9 preguntas; un perfil técnico, como máximo 18.
+- Tiempo del motor < 200 ms por consulta (hoy, con 108 laptops: unos 60 ms en promedio; la primera consulta tarda más porque deduce las categorías del catálogo, que luego se reutilizan).
 - Toda recomendación muestra el perfil, los requisitos, los filtros duros y los pesos que la produjeron.
 
 ### 6.2 Actores
@@ -572,7 +572,7 @@ Si no quedan laptops distintas, el rol se suma a la que ya lo gana.
 | Actor | Descripción | Cómo accede |
 |---|---|---|
 | Visitante | Persona que busca una laptop. No se registra; da su nombre y edad solo para la consulta | Navegador → interfaz web |
-| Equipo de desarrollo / evaluador | Mide el desempeño, valida el sistema y mantiene el árbol de preguntas | CLI (`pytest`, `evaluacion.py`) y `preguntas.json` |
+| Equipo de desarrollo / evaluador | Mide el desempeño, valida el sistema y mantiene el árbol de preguntas | CLI (`pytest`, `evaluacion.py`) y los CSV de `data/preguntas/` |
 | Sistema | Carga los datos, recorre el árbol, infiere y registra | Interno |
 
 ### 6.3 Alcance
@@ -584,7 +584,7 @@ Si no quedan laptops distintas, el rol se suma a la que ya lo gana.
 - **Cuentas de usuario:** no hay registro, inicio de sesión ni roles.
 - **Financiamiento, cuotas, equipos reacondicionados y año de fabricación:** el catálogo no tiene esos datos.
 - **Marcas preferidas:** solo se pueden excluir marcas (ver la sección 9.1).
-- **Administración del catálogo y del árbol:** no hay pantallas; se editan los archivos JSON.
+- **Administración del catálogo y del árbol:** no hay pantallas; se editan los archivos CSV.
 - **Persistencia en base de datos:** la capa de datos está lista para integrarla, pero hoy el historial vive en memoria (RN-17).
 - **Compra:** no hay carrito, pagos, enlaces a tiendas ni precios en tiempo real.
 - **Despliegue en producción:** se ejecuta con el servidor de desarrollo de Flask en localhost.
@@ -635,7 +635,7 @@ Si no quedan laptops distintas, el rol se suma a la que ya lo gana.
 | RN-04 | Rangos de pantalla: 13–14 → 13.0–14.9″; 15–16 → 15.0–16.9″; 17+ → 17.0–20.0″; indiferente → cualquiera | Processor (`RANGOS_PANTALLA`) |
 | RN-05 | El uso declarado define el perfil principal: estudios → ESTUDIANTE, programación → PROGRAMADOR, diseño → CREATIVO, gaming → GAMER, ingeniería → INGENIERIA, multimedia → HOGAR | Lógico (`uso_define_perfil`) |
 | RN-06 | *(actualizado)* Perfiles secundarios: juegos exigentes → GAMER; etapa escolar o universitaria → ESTUDIANTE; adulto mayor → HOGAR; nivel técnico 3 → PROGRAMADOR. La etapa se deriva de la edad (RN-19) | Lógico (`respuesta_sugiere_perfil`) |
-| RN-07 | *(actualizado)* Los requisitos salen del perfil principal (`requiere`) y del campo `exige` de cada opción elegida o asignada por defecto. Si un atributo tiene varios, vale el más exigente | Lógico (`requisito`) + Datos (`preguntas.json`) |
+| RN-07 | *(actualizado)* Los requisitos salen del perfil principal (`requiere`) y del campo `exige` de cada opción elegida o asignada por defecto. Si un atributo tiene varios, vale el más exigente | Lógico (`requisito`) + Datos (`respuestas.csv`) |
 | RN-08 | Un nivel cumple a otro si es igual o superior: alta ⊇ media ⊇ baja | Lógico (`cumple`) |
 | RN-09 | Si el SO es explícito, solo se aceptan laptops con ese SO. Si es «indiferente», a un usuario con nivel técnico 1 no se le recomienda Linux | Lógico (`so_valido`) |
 | RN-10 | Una laptop de una marca excluida nunca se recomienda, en ningún modo | Lógico (`permitida`) |
@@ -674,18 +674,18 @@ Si no quedan laptops distintas, el rol se suma a la que ya lo gana.
 
 | ID | Categoría | Requerimiento | Cómo se verifica |
 |---|---|---|---|
-| RNF01 | Desempeño | *(actualizado)* Wizard + filtrado + inferencia + ranking < 200 ms por consulta con 22 laptops | `python evaluacion.py`: hoy 27 ms en promedio y 66 ms como máximo |
+| RNF01 | Desempeño | *(actualizado)* Wizard + filtrado + inferencia + ranking < 200 ms por consulta con 108 laptops | `python evaluacion.py`: hoy unos 60 ms en promedio |
 | RNF02 | Observabilidad | *(actualizado)* Cada consulta mide `wizard_validacion`, `funcional_filtrado`, `logico_inferencia`, `funcional_ranking` y `total` | `test_tiempos_por_etapa`; panel «Cómo se decidió» |
 | RNF03 | Explicabilidad | Toda recomendación muestra el perfil, los requisitos con su motivo, el perfil de búsqueda y los pesos | `test_recomendacion_se_muestra` |
 | RNF04 | Mantenibilidad / arquitectura | *(actualizado)* Módulos `controller`, `processor`, `logic_rules`, `ui` y `data`; `processor` y `logic_rules` no se importan entre sí; solo `controller` usa los repositorios, y solo a través de sus `Protocol` | Revisar los `import`; sección 3.1 |
 | RNF05 | Paradigma funcional | `processor` solo tiene funciones puras sobre datos inmutables | `test_aplicar_ajustes_no_modifica_la_entrada`, `test_rankear_es_determinista_y_ordenado` |
 | RNF06 | Paradigma lógico | *(actualizado)* Rama, activación, poda, perfiles, requisitos, aptitud, incumplimientos y categorías se deducen con kanren | `test_logic_rules.py` y `test_wizard.py` |
 | RNF07 | Compatibilidad | Python ≥ 3.11; Flask ≥ 3.0; miniKanren ≥ 1.0.3 | `requirements.txt` |
-| RNF08 | Calidad | *(actualizado)* La suite pasa completa (hoy 118 pruebas en < 2 s) | `pytest -v` |
+| RNF08 | Calidad | *(actualizado)* La suite pasa completa (hoy 130 pruebas en unos 8 s) | `pytest -v` |
 | RNF09 | Usabilidad responsive | Cortes en 900, 700 y 560 px, sin desplazamiento horizontal desde 360 px. El timeline se acomoda en varias filas | `@media` en `estilos.css`; DevTools a 360 px |
 | RNF10 | Accesibilidad | *(actualizado)* `lang="es"`; `aria-current` en la navegación y en la pregunta actual del timeline; `<progress>` nativo; alertas en `<output aria-live>`; foco en el enunciado de cada pregunta; `aria-invalid` en datos personales; `prefers-reduced-motion` | Revisión de plantillas y CSS |
 | RNF11 | Degradación | Sin internet: laptop ilustrada en CSS y fuente del sistema. Sin JavaScript: todas las preguntas en una sola página y el servidor aplica las reglas igual | Probar sin conexión o con JS desactivado |
-| RNF12 | Robustez | *(actualizado)* Un catálogo o un árbol inválido falla al cargar con un mensaje claro | `test_datos.py` (7 pruebas de validación) |
+| RNF12 | Robustez | *(actualizado)* Un catálogo o un árbol inválido falla al cargar con un mensaje claro | `test_datos.py` (11 pruebas de validación) |
 | RNF13 | Determinismo | Las mismas respuestas sobre el mismo catálogo producen siempre las mismas recomendaciones | `test_rankear_es_determinista_y_ordenado` |
 | RNF14 | Intercambiabilidad de datos | *(nuevo)* Cambiar la fuente de datos solo requiere implementar los `Protocol` y cambiar `repositorios_por_defecto()` | `test_el_controlador_funciona_con_otro_catalogo`, `test_implementaciones_cumplen_los_contratos` |
 | RNF15 | Integridad | *(nuevo)* El servidor no confía en el navegador: un formulario manipulado no puede saltarse la poda ni responder preguntas que no corresponden | `test_wizard.py` (poda y respuestas ignoradas) |
@@ -712,10 +712,10 @@ Si no quedan laptops distintas, el rol se suma a la que ya lo gana.
 
 | Archivo | Casos | Qué cubre |
 |---|---|---|
-| [`test_datos.py`](tests/test_datos.py) | 11 | Contratos `Protocol`, catálogo intercambiable, historial, validación del catálogo y del árbol |
+| [`test_datos.py`](tests/test_datos.py) | 15 | Contratos `Protocol`, catálogo intercambiable, historial, lectura y validación del catálogo CSV y del banco de preguntas CSV |
 | [`test_processor.py`](tests/test_processor.py) | 33 | Prefiltro, umbrales, hechos, edad → etapa, impactos, pesos agregados, ranking, 4 roles, penalización y razones |
 | [`test_logic_rules.py`](tests/test_logic_rules.py) | 19 | Perfiles, requisitos (del perfil y del árbol), SO sugerido, marcas excluidas, aptas vs. incumplidas y categorías |
-| [`test_wizard.py`](tests/test_wizard.py) | 23 | Datos personales, ramas, recorridos, respuestas ignoradas, poda, salto de marcas, alertas y mapa de marcas |
+| [`test_wizard.py`](tests/test_wizard.py) | 31 | Datos personales, ramas, recorridos, respuestas ignoradas, poda, salto de marcas, preguntas por uso, alertas y mapa de marcas |
 | [`test_controller.py`](tests/test_controller.py) | 16 | Validación, los 4 modos, 4 roles, perfil de búsqueda, historial sin datos personales y tiempos |
 | [`test_web.py`](tests/test_web.py) | 9 | Páginas, pantalla inicial, wizard, resultado con roles, errores 400/404, sin resultados e historial |
 | [`test_escenarios.py`](tests/test_escenarios.py) | 7 | Usuarios completos de punta a punta, incluido un niño de 10 años |
@@ -726,18 +726,20 @@ Además, el wizard se recorrió en Chrome (headless) con los tres perfiles de [d
 
 | Escenario | Rama | Preguntas | Perfil | Modo | Aptas / candidatas | Mejor match | Puntaje | Wizard | Lógico | Total |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Niño de 10 años, colegio | básica | 8 | ESTUDIANTE | estricto | 2 / 8 | ASUS Vivobook Go 14 | 72 | 3.8 | 9.2 | 13.2 |
-| Gamer, S/5000-7000 | técnica | 13 | GAMER | estricto | 5 / 18 | MSI Katana 15 RTX 4070 | 74 | 3.2 | 29.1 | 32.4 |
-| Universitario móvil | básica | 12 | ESTUDIANTE | estricto | 5 / 15 | ASUS Zenbook 14 OLED | 75 | 3.5 | 25.0 | 28.6 |
-| Adulto mayor, < S/2000 | básica | 12 | HOGAR | flexible | 0 / 4 | ASUS Vivobook Go 14 | 70 | 3.6 | 5.8 | 9.5 |
-| Diseñador con macOS | técnica | 12 | CREATIVO | estricto | 2 / 22 | Apple MacBook Pro 14 M4 Pro | 90 | 2.9 | 24.4 | 27.4 |
-| Ingeniero CAD | técnica | 14 | INGENIERIA | estricto | 11 / 22 | ASUS ROG Strix G16 RTX 4070 | 81 | 3.6 | 54.8 | 58.6 |
-| Ing. de Sistemas, Windows | técnica | 14 | PROGRAMADOR | estricto | 11 / 18 | ASUS Zenbook 14 OLED | 87 | 3.0 | 28.8 | 32.1 |
-| Ing. de Sistemas, macOS | técnica | 13 | PROGRAMADOR | estricto | 2 / 22 | Apple MacBook Pro 14 M4 Pro | 75 | 2.8 | 23.3 | 26.3 |
-| Programador sin Apple | técnica | 14 | PROGRAMADOR | estricto | 12 / 18 | Lenovo ThinkPad T14 Gen 4 (Linux) | 72 | 3.4 | 31.3 | 35.0 |
-| Gamer, < S/2000 | técnica | 13 | GAMER | flexible | 0 / 4 | ASUS Vivobook Go 14 | 65 | 3.2 | 5.3 | 8.6 |
+| Niño de 10 años, colegio | básica | 9 | ESTUDIANTE | estricto | 5 / 30 | Apple MacBook Neo 13 256 GB | 60 | 11.27 | 19.17 | 30.66 |
+| Gamer, S/5000-7000 | técnica | 18 | GAMER | estricto | 20 / 82 | ASUS TUF Gaming A16 RTX 5060 | 66 | 8.81 | 74.84 | 84.09 |
+| Universitario móvil | básica | 16 | ESTUDIANTE | estricto | 12 / 53 | ASUS Zenbook A14 Snapdragon X | 60 | 11.62 | 46.17 | 58.13 |
+| Adulto mayor, < S/2000 | básica | 15 | HOGAR | flexible | 0 / 8 | ASUS Vivobook Go 14 | 72 | 13.61 | 8.68 | 22.52 |
+| Diseñador con macOS | técnica | 15 | CREATIVO | estricto | 6 / 100 | Apple MacBook Pro 14 M4 Pro | 77 | 8.33 | 62.73 | 71.41 |
+| Ingeniero CAD | técnica | 17 | INGENIERIA | estricto | 50 / 100 | Lenovo Legion 5i Gen 11 RTX 5070 | 79 | 12.25 | 120.16 | 133.17 |
+| Ing. de Sistemas, Windows | técnica | 18 | PROGRAMADOR | estricto | 48 / 82 | Acer Swift 14 AI | 70 | 8.96 | 56.48 | 66.12 |
+| Ing. de Sistemas, macOS | técnica | 17 | PROGRAMADOR | estricto | 6 / 100 | Apple MacBook Pro 14 M4 Pro | 63 | 8.19 | 34.79 | 43.33 |
+| Programador sin Apple | técnica | 17 | PROGRAMADOR | estricto | 55 / 82 | Acer Swift 14 AI | 73 | 11.31 | 67.81 | 79.88 |
+| Gamer, < S/2000 | técnica | 18 | GAMER | flexible | 0 / 8 | ASUS Vivobook Go 14 | 66 | 8.84 | 8.01 | 17.06 |
 
-La inferencia lógica sigue siendo la etapa más costosa (entre 61 % y 94 % del total). El recorrido del árbol con kanren suma unos 3 ms, y el filtrado y el ranking funcionales, menos de 0.2 ms.
+Consultas ejecutadas: 300  |  tiempo promedio: 60.64 ms  |  máximo: 292.08 ms (la primera consulta incluye deducir las categorías del catálogo).
+
+La inferencia lógica sigue siendo la etapa más costosa. Con 108 laptops, `incumple` ordena sus metas de la más selectiva a la menos (primero el requisito y los niveles que no lo cumplen) y las categorías, que solo dependen del catálogo, se deducen una vez y se memorizan. El filtrado y el ranking funcionales siguen por debajo de 1 ms.
 
 ---
 
@@ -754,11 +756,12 @@ recomendador/
   data/                        CAPA DE DATOS (único lugar que cambia al integrar una BD)
     __init__.py                repositorios_por_defecto()
     interfaces.py              Protocol: RepositorioCatalogo, RepositorioPreguntas, RepositorioHistorial
-    catalogo_json.py           CatalogoJSON, CatalogoEnMemoria, validar_catalogo
-    preguntas_json.py          PreguntasJSON, construir_arbol, validar_arbol
+    catalogo_csv.py            CatalogoCSV, CatalogoEnMemoria, validar_catalogo
+    preguntas_csv.py           PreguntasCSV, leer_crudo, construir_arbol, validar_arbol
     historial_memoria.py       HistorialEnMemoria
-    laptops.json               base de conocimiento (22 laptops)
-    preguntas.json             árbol del wizard (19 preguntas, 2 alertas)
+    laptops.csv                base de conocimiento (108 laptops, con link de compra)
+    preguntas/                 banco del wizard en CSV (29 preguntas, 95 respuestas, 6 alertas)
+      preguntas.csv · respuestas.csv · reglas_poda.csv · derivados.csv · alertas.csv
   controller/
     recomendador_controller.py datos personales, recorrido del árbol, flujo, modos, historial
   processor/
@@ -796,10 +799,10 @@ tests/                         conftest + 7 archivos de pruebas
 
 ### 9.2 Mejoras propuestas
 
-1. ~~**Banco de preguntas adaptativo por perfil.**~~ Implementado como árbol con ramas (sección 5.1). Pendiente: más preguntas específicas por perfil, por ejemplo, para CREATIVO «¿editas video 4K?» o «¿necesitas fidelidad de color sRGB/DCI-P3?». Se agregan editando solo `preguntas.json` (si el catálogo tiene el atributo).
+1. ~~**Banco de preguntas adaptativo por perfil.**~~ Implementado como árbol con ramas (sección 5.1). Ya incluye preguntas específicas por perfil (fluidez y streaming para GAMER, tipo de desarrollo, software de ingeniería, edición 4K, IA local, calidad de pantalla). Se agregan más editando solo los CSV de `data/preguntas/` (si el catálogo tiene el atributo).
 2. **Implementar `HistorialSQL` y `CatalogoSQL`** en `recomendador/data/` (SQLite para empezar) y separar el historial por sesión de Flask.
 3. ~~**Validar las dependencias también en el servidor.**~~ Implementado (RF05, RNF15).
-4. **Actualizar el catálogo** con precios de tiendas peruanas, benchmarks públicos, año de lanzamiento y más laptops con macOS y Linux (hoy hay 3 y 1). Con más datos se podrían agregar las reglas de financiamiento y reacondicionados.
+4. ~~**Actualizar el catálogo** con precios de tiendas peruanas.~~ Hecho con Falabella Perú (86 modelos con enlace de compra). Pendiente: reemplazar los puntajes estimados por benchmarks públicos, sumar otras tiendas y refrescar precios periódicamente.
 5. **Servir Three.js y la fuente desde `static/`** para no depender de un CDN.
 6. **Pantallas de administración** del catálogo y del árbol de preguntas, que solo serían viables con la base de datos.
 

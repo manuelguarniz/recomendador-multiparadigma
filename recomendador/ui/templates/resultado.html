@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import soles, specs, etiquetas_categoria with context %}
+{% from "_macros.html" import soles, specs, comprar, etiquetas_categoria with context %}
 {% macro roles_de(rec) -%}
 <ul class="roles">{% for rol in rec.roles %}<li class="rol rol-{{ rol }}">{{ txt.ROLES[rol][0] }}</li>{% endfor %}</ul>
 {%- endmacro %}
@@ -49,6 +49,7 @@
         </div>
       </header>
       {{ specs(ganador.laptop) }}
+      {% if ganador.laptop.link_compra %}<p class="acciones-compra">{{ comprar(ganador.laptop) }}</p>{% endif %}
       <div class="porque">
         <h3>Por qué esta</h3>
         <ul>
@@ -70,6 +71,7 @@
         <p class="rol-descripcion">{{ txt.ROLES[item.roles[0]][1] }}</p>
         <ul>{% for razon in razones(item, 2) %}<li>{{ razon }}</li>{% endfor %}</ul>
         {{ falta(item) }}
+        {{ comprar(item.laptop, "boton secundario") }}
       </article>
       {% endfor %}
     </div>

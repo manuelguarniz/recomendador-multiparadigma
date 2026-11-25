@@ -1,0 +1,11 @@
+pregunta_id,si,quitar,motivo
+uso,etapa=escolar,ingenieria,"Ingeniería, CAD o ciencia de datos no aplica a la etapa escolar"
+presupuesto,etapa=escolar,4|5|6,En la etapa escolar se priorizan montos realistas al contado
+gpu,horas_bateria=larga; peso_max=ligera,potente,Una GPU de alto consumo no es compatible con 1.5 kg y 11 h de batería
+so,uso=gaming,MACOS,El catálogo no tiene Mac con gráfica dedicada para juegos
+so,nivel_tecnico=1,LINUX,A quien recién empieza no le proponemos Linux
+marcas_excluidas,so=WINDOWS|LINUX,Apple,Apple solo ofrece macOS
+fluidez,presupuesto=1,alto,Con menos de S/2000 no hay laptops con gráfica para 144 Hz
+ia_local,horas_bateria=larga; peso_max=ligera,pesada,Una GPU para modelos grandes no cabe en 1.5 kg con 11 h de batería
+ram_min,presupuesto=1|2,64,64 GB de RAM solo están en equipos de más de S/3500
+almacenamiento,presupuesto=1|2,4,2 TB solo están en equipos de gama alta

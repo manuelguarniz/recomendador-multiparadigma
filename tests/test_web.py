@@ -44,9 +44,9 @@ def test_formulario_invalido_vuelve_con_errores(cliente, formulario):
 def test_sin_resultados_muestra_aviso(catalogo, formulario):
     from recomendador import create_app
     from recomendador.controller import RecomendadorController
-    from recomendador.data import CatalogoEnMemoria, HistorialEnMemoria, PreguntasJSON
+    from recomendador.data import CatalogoEnMemoria, HistorialEnMemoria, PreguntasCSV
     sin_linux = CatalogoEnMemoria([l for l in catalogo if l.so != "LINUX"])
-    app = create_app(RecomendadorController(sin_linux, HistorialEnMemoria(), PreguntasJSON()))
+    app = create_app(RecomendadorController(sin_linux, HistorialEnMemoria(), PreguntasCSV()))
     respuesta = app.test_client().post("/recomendar", data=formulario(nivel_tecnico=3, so="LINUX"))
     assert respuesta.status_code == 200
     assert "No hay laptops con esos filtros" in respuesta.get_data(as_text=True)

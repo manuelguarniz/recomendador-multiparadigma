@@ -1,0 +1,7 @@
+id,despues_de,si,mensaje
+presupuesto_vs_tareas,presupuesto,presupuesto=1; uso=gaming|diseno|ingenieria,"Con este presupuesto priorizaremos las mejores opciones de entrada disponibles en el catálogo, aunque alguna no cumpla todo lo que tu uso necesita."
+jornada_vs_potencia,horas_bateria,horas_bateria=larga; peso_max=ligera,"Buscas un equipo ligero y con mucha batería: te orientaremos a ultrabooks eficientes, sin gráficas de alto consumo."
+streaming_vs_presupuesto,streaming,streaming=frecuente; presupuesto=1|2,Transmitir mientras juegas exige procesador y gráfica a la vez; con este presupuesto la calidad del stream será limitada.
+video4k_vs_presupuesto,edicion,edicion=video_4k; presupuesto=1|2,Editar 4K o renderizar 3D necesita mucha RAM y gráfica: considera ampliar el presupuesto o trabajar con archivos proxy.
+ia_vs_portabilidad,ia_local,ia_local=pesada; peso_max=ligera|hasta_2,Las laptops capaces de correr modelos grandes suelen pesar más de 2 kg; quizá convenga usar la nube para la IA.
+simulacion_vs_presupuesto,software_ingenieria,software_ingenieria=simulacion; presupuesto=1|2,Las simulaciones pesadas piden estaciones de trabajo: con este presupuesto te mostraremos lo más cercano disponible.

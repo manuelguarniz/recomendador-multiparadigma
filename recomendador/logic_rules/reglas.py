@@ -25,6 +25,7 @@ Equivalencia aproximada en Prolog de las reglas principales:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Iterable
 
 from kanren import Relation, conde, eq, facts, lall, membero, run, var
@@ -119,8 +120,10 @@ def cumple_todos(b: BaseConocimiento, l, requisitos: tuple[tuple[str, str], ...]
 
 
 def incumple(b: BaseConocimiento, l, a, n, requisitos: tuple[tuple[str, str], ...]):
+    """Las metas van de la más selectiva a la menos: primero el requisito y los niveles que
+    no lo cumplen; así `atributo` solo devuelve las laptops que fallan (evita recorrer todo)."""
     x = var()
-    return lall(permitida(b, l), membero((a, n), requisitos), b.atributo(l, a, x), bc.no_cumple(x, n))
+    return lall(membero((a, n), requisitos), bc.no_cumple(x, n), b.atributo(l, a, x), permitida(b, l))
 
 
 def categoria(b: BaseConocimiento, l, c):
@@ -194,6 +197,14 @@ def consultar_categorias(b: BaseConocimiento) -> dict[int, tuple[str, ...]]:
     return {k: tuple(sorted(v)) for k, v in agrupado.items()}
 
 
+@lru_cache(maxsize=8)
+def _categorias_del_catalogo(hechos_atributos: tuple[tuple[int, str, str], ...]
+                             ) -> tuple[tuple[int, tuple[str, ...]], ...]:
+    """Las categorías dependen solo del catálogo, no de las respuestas: se deducen una vez
+    por catálogo y se reutilizan en cada consulta."""
+    return tuple(consultar_categorias(construir_base(None, (), hechos_atributos)).items())
+
+
 def permitidas_en(preferencias: Preferencias, laptops: Iterable[Laptop]) -> tuple[int, ...]:
     """Ids de `laptops` con SO válido y marca no excluida, sin mirar requisitos.
     Lo usa el controlador para buscar alternativas fuera del presupuesto o la pantalla."""
@@ -204,6 +215,7 @@ def inferir(preferencias: Preferencias, laptops: Iterable[Laptop],
             hechos_atributos: Iterable[tuple[int, str, str]],
             exigencias: Iterable[tuple] = ()) -> Inferencia:
     """Ejecuta todas las consultas lógicas y empaqueta lo inferido."""
+    hechos_atributos = tuple(hechos_atributos)
     b = construir_base(preferencias, tuple(laptops), hechos_atributos, exigencias)
     requisitos_con_motivo = consultar_requisitos(b)
     requisitos = tuple((a, n) for a, n, _ in requisitos_con_motivo)
@@ -215,5 +227,5 @@ def inferir(preferencias: Preferencias, laptops: Iterable[Laptop],
         permitidas=consultar_permitidas(b),
         sistemas_validos=consultar_sistemas_validos(b),
         incumplimientos=consultar_incumplimientos(b, requisitos),
-        categorias=consultar_categorias(b),
+        categorias=dict(_categorias_del_catalogo(hechos_atributos)),
     )

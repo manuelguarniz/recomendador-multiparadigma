@@ -1,0 +1,7 @@
+derivado,valor,desde,hasta,si,exige
+etapa,escolar,6,14,,
+etapa,universitario,15,24,,
+etapa,profesional,25,59,,
+etapa,adulto_mayor,60,100,,pantalla:media
+rama,tecnico,,,uso=programacion|diseno|gaming|ingenieria; etapa!=escolar,
+rama,basico,,,,

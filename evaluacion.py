@@ -17,6 +17,9 @@ BASE = {
     "pantalla": "indiferente", "so": "indiferente",
     "virtualizacion": "no", "cpu_gama": "indiferente", "ram_min": 8, "peso_max": "indiferente",
     "horas_bateria": "corta", "gpu": "integrada",
+    "fluidez": "estandar", "streaming": "no", "multitarea": "pocas", "desarrollo": "web",
+    "software_ingenieria": "calculo", "edicion": "fotos", "ia_local": "no", "calidad_pantalla": "normal",
+    "clases_virtuales": "no", "uso_compartido": "no",
 }
 
 ESCENARIOS = {
