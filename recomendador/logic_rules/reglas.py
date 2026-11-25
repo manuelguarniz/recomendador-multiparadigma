@@ -12,7 +12,7 @@ Equivalencia aproximada en Prolog de las reglas principales:
     perfil(P, Motivo)     :- perfil_principal(P), Motivo = uso.
     perfil(P, Motivo)     :- responde(Q, V), respuesta_sugiere_perfil(Q, V, P), Motivo = Q.
     requisito(A, N, M)    :- perfil_principal(P), requiere(P, A, N), M = P.
-    requisito(A, N, M)    :- responde(Q, V), preferencia_exige(Q, V, A, N), M = Q.
+    requisito(A, N, M)    :- responde(Q, V), preferencia_exige(Q, V, A, N), M = Q.   % hechos del árbol
     so_valido(S)          :- responde(so, P), P \\= indiferente, so_elegido(P, S).
     so_valido(S)          :- responde(so, indiferente), responde(nivel_tecnico, T), so_sugerido(T, S).
     permitida(L)          :- laptop(L, Marca, S), so_valido(S), Marca \\= excluidas...
@@ -24,7 +24,7 @@ Equivalencia aproximada en Prolog de las reglas principales:
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from typing import Iterable
 
 from kanren import Relation, conde, eq, facts, lall, membero, run, var
@@ -38,28 +38,36 @@ from recomendador.modelos import Inferencia, Laptop, Preferencias
 class BaseConocimiento:
     """Hechos dinámicos de una consulta: respuestas del usuario y laptops candidatas.
     Se crea una base nueva por consulta para que los hechos no se mezclen."""
-    responde: Relation      # responde(Pregunta, Valor)
-    laptop: Relation        # laptop(Id, Marca, SO)
-    atributo: Relation      # atributo(Id, Atributo, Nivel)
+    responde: Relation           # responde(Pregunta, Valor)
+    laptop: Relation             # laptop(Id, Marca, SO)
+    atributo: Relation           # atributo(Id, Atributo, Nivel)
+    preferencia_exige: Relation  # preferencia_exige(Pregunta, Valor, Atributo, Nivel), del árbol
     marcas_excluidas: tuple[str, ...]
 
 
 def construir_base(preferencias: Preferencias | None,
                    laptops: Iterable[Laptop],
-                   hechos_atributos: Iterable[tuple[int, str, str]]) -> BaseConocimiento:
+                   hechos_atributos: Iterable[tuple[int, str, str]],
+                   exigencias: Iterable[tuple] = (),
+                   respuestas: Iterable[tuple[str, object]] | None = None) -> BaseConocimiento:
+    """Crea una base nueva con los hechos de una consulta. Las respuestas salen de
+    `preferencias` o, si aún no existen (durante el wizard), de `respuestas`."""
     responde, laptop, atributo = Relation("responde"), Relation("laptop"), Relation("atributo")
-    if preferencias is not None:
-        respuestas = [(f.name, getattr(preferencias, f.name)) for f in fields(preferencias)
-                      if f.name != "marcas_excluidas"]
-        facts(responde, *respuestas)
+    exige = Relation("preferencia_exige")
+    pares = list(preferencias.respuestas if preferencias is not None else (respuestas or ()))
+    if pares:
+        facts(responde, *pares)
     lista_laptops = [(l.id, l.marca, l.so) for l in laptops]
     lista_hechos = list(hechos_atributos)
+    lista_exigencias = list(exigencias)
     if lista_laptops:
         facts(laptop, *lista_laptops)
     if lista_hechos:
         facts(atributo, *lista_hechos)
+    if lista_exigencias:
+        facts(exige, *lista_exigencias)
     excluidas = tuple(preferencias.marcas_excluidas) if preferencias else ()
-    return BaseConocimiento(responde, laptop, atributo, excluidas)
+    return BaseConocimiento(responde, laptop, atributo, exige, excluidas)
 
 
 # ---------------------------------------------------------------------------
@@ -82,7 +90,7 @@ def requisito(b: BaseConocimiento, a, n, motivo):
     p, q, v = var(), var(), var()
     return conde(
         [perfil_principal(b, p), bc.requiere(p, a, n), eq(motivo, p)],
-        [b.responde(q, v), bc.preferencia_exige(q, v, a, n), eq(motivo, q)],
+        [b.responde(q, v), b.preferencia_exige(q, v, a, n), eq(motivo, q)],
     )
 
 
@@ -148,6 +156,17 @@ def consultar_requisitos(b: BaseConocimiento) -> tuple[tuple[str, str, str], ...
     return tuple(mas_exigente.values())
 
 
+def consultar_sistemas_validos(b: BaseConocimiento) -> tuple[str, ...]:
+    so = var()
+    return tuple(sorted(set(run(0, so, so_valido(b, so)))))
+
+
+def consultar_marcas_compatibles(b: BaseConocimiento) -> tuple[str, ...]:
+    """Marcas que tienen al menos una laptop con un SO válido (sin mirar exclusiones)."""
+    l, marca, so = var(), var(), var()
+    return tuple(sorted(set(run(0, marca, lall(b.laptop(l, marca, so), so_valido(b, so))))))
+
+
 def consultar_permitidas(b: BaseConocimiento) -> tuple[int, ...]:
     l = var()
     return tuple(sorted(set(run(0, l, permitida(b, l)))))
@@ -175,10 +194,17 @@ def consultar_categorias(b: BaseConocimiento) -> dict[int, tuple[str, ...]]:
     return {k: tuple(sorted(v)) for k, v in agrupado.items()}
 
 
+def permitidas_en(preferencias: Preferencias, laptops: Iterable[Laptop]) -> tuple[int, ...]:
+    """Ids de `laptops` con SO válido y marca no excluida, sin mirar requisitos.
+    Lo usa el controlador para buscar alternativas fuera del presupuesto o la pantalla."""
+    return consultar_permitidas(construir_base(preferencias, tuple(laptops), ()))
+
+
 def inferir(preferencias: Preferencias, laptops: Iterable[Laptop],
-            hechos_atributos: Iterable[tuple[int, str, str]]) -> Inferencia:
+            hechos_atributos: Iterable[tuple[int, str, str]],
+            exigencias: Iterable[tuple] = ()) -> Inferencia:
     """Ejecuta todas las consultas lógicas y empaqueta lo inferido."""
-    b = construir_base(preferencias, tuple(laptops), hechos_atributos)
+    b = construir_base(preferencias, tuple(laptops), hechos_atributos, exigencias)
     requisitos_con_motivo = consultar_requisitos(b)
     requisitos = tuple((a, n) for a, n, _ in requisitos_con_motivo)
     return Inferencia(
@@ -187,6 +213,7 @@ def inferir(preferencias: Preferencias, laptops: Iterable[Laptop],
         requisitos=requisitos_con_motivo,
         aptas=consultar_aptas(b, requisitos),
         permitidas=consultar_permitidas(b),
+        sistemas_validos=consultar_sistemas_validos(b),
         incumplimientos=consultar_incumplimientos(b, requisitos),
         categorias=consultar_categorias(b),
     )

@@ -1,57 +1,60 @@
 {% extends "base.html" %}
+{% block titulo %}Cuestionario | JM Laptops{% endblock %}
 {% block clase_main %}angosto{% endblock %}
 {% block contenido %}
-<h1 class="titular">Responde 12 preguntas y te decimos qué laptop comprar.</h1>
-<p class="bajada">Usamos reglas sobre lo que necesitas y comparamos cada opción del catálogo. Al final verás por qué elegimos cada una.</p>
+<div class="encabezado-cuestionario">
+  <h1 class="titular">Hola, {{ personales.nombre }}</h1>
+  <p>Responde una pregunta a la vez. Según tus respuestas saltaremos las que no apliquen.</p>
+</div>
 
 {% if errores %}
 <div class="aviso aviso-error" role="alert">
   <p><strong>Revisa las preguntas marcadas.</strong></p>
-  <ul>{% for campo, msg in errores.items() %}<li>{{ msg }} ({{ campo|replace('_', ' ') }})</li>{% endfor %}</ul>
+  <ul>{% for campo, msg in errores.items() %}<li>{{ arbol.pregunta(campo).etiqueta if arbol.pregunta(campo) else campo }}: {{ msg }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
 
+<div class="progreso" data-progreso hidden>
+  <div class="progreso-cabecera">
+    <span data-progreso-texto>Pregunta 1</span>
+    <span data-progreso-porcentaje>0 %</span>
+  </div>
+  <progress class="progreso-barra" max="100" value="0" aria-label="Avance del cuestionario"></progress>
+  <ol class="timeline" data-timeline aria-label="Preguntas del cuestionario"></ol>
+</div>
+
+<output class="aviso aviso-flexible wizard-alerta" data-alerta aria-live="polite" hidden></output>
+
 <form method="post" action="{{ url_for('ui.recomendar') }}" class="wizard" novalidate>
-  <ol class="pasos" aria-label="Progreso">
-    {% for paso in txt.PASOS %}<li data-paso-indicador="{{ loop.index0 }}">{{ paso.titulo }}</li>{% endfor %}
-    <li data-paso-indicador="{{ txt.PASOS|length }}">Marcas</li>
-  </ol>
+  <input type="hidden" name="nombre" value="{{ personales.nombre }}">
+  <input type="hidden" name="edad" value="{{ personales.edad }}">
 
-  {% for paso in txt.PASOS %}
-  <section class="paso" data-paso="{{ loop.index0 }}">
-    <h2>{{ loop.index }}. {{ paso.titulo }}</h2>
-    {% for p in paso.preguntas %}
-    <fieldset class="pregunta {% if p.campo in errores %}con-error{% endif %}">
-      <legend>{{ p.texto }}</legend>
-      <div class="teclado {% if p.tipo == 'escala' %}escala{% endif %}">
-        {% for valor, etiqueta in p.opciones %}
-        <label class="tecla">
-          <input type="radio" name="{{ p.campo }}" value="{{ valor }}"
-                 {% if valores.get(p.campo)|string == valor|string %}checked{% endif %}>
-          <span>{{ etiqueta }}</span>
-        </label>
-        {% endfor %}
-      </div>
-      {% if p.extremos %}<div class="extremos"><span>{{ p.extremos[0] }}</span><span>{{ p.extremos[1] }}</span></div>{% endif %}
-    </fieldset>
-    {% endfor %}
-  </section>
-  {% endfor %}
-
-  <section class="paso" data-paso="{{ txt.PASOS|length }}">
-    <h2>{{ txt.PASOS|length + 1 }}. Marcas</h2>
-    <fieldset class="pregunta {% if 'marcas_excluidas' in errores %}con-error{% endif %}">
-      <legend>¿Hay alguna marca que prefieras evitar? <span class="opcional">Opcional</span></legend>
-      <div class="teclado">
+  {% for p in arbol.preguntas %}
+  <fieldset class="pregunta pregunta-pantalla {% if p.id in errores %}con-error{% endif %}" data-pregunta="{{ p.id }}">
+    <legend data-basico="{{ p.texto.basico }}" data-tecnico="{{ p.texto.tecnico }}">{{ p.texto.para(tono) }}</legend>
+    {% if p.tipo == 'multiple' %}<p class="opcional">Opcional: puedes dejarla en blanco.</p>{% endif %}
+    {% if p.id in errores %}<p class="error-campo">{{ errores[p.id] }}</p>{% endif %}
+    <div class="teclado {% if p.tipo == 'escala' %}escala{% else %}vertical{% endif %}">
+      {% if p.opciones_desde == 'catalogo.marcas' %}
         {% for m in marcas %}
-        <label class="tecla">
-          <input type="checkbox" name="marcas_excluidas" value="{{ m }}" {% if m in excluidas %}checked{% endif %}>
+        <label class="tecla" data-opcion="{{ m }}">
+          <input type="checkbox" name="{{ p.id }}" value="{{ m }}" {% if m in excluidas %}checked{% endif %}>
           <span>{{ m }}</span>
         </label>
         {% endfor %}
-      </div>
-    </fieldset>
-  </section>
+      {% else %}
+        {% for o in p.opciones %}
+        <label class="tecla" data-opcion="{{ o.valor }}">
+          <input type="radio" name="{{ p.id }}" value="{{ o.valor }}"
+                 {% if valores.get(p.id)|string == o.valor|string %}checked{% endif %}>
+          <span data-basico="{{ o.texto.basico }}" data-tecnico="{{ o.texto.tecnico }}">{{ o.texto.para(tono) }}</span>
+        </label>
+        {% endfor %}
+      {% endif %}
+    </div>
+    {% if p.extremos %}<div class="extremos"><span>{{ p.extremos[0] }}</span><span>{{ p.extremos[1] }}</span></div>{% endif %}
+  </fieldset>
+  {% endfor %}
 
   <div class="acciones">
     <button type="button" class="boton secundario" data-accion="atras">Atrás</button>
@@ -59,5 +62,8 @@
     <button type="submit" class="boton" data-accion="enviar">Ver mi recomendación</button>
   </div>
 </form>
+<script type="application/json" id="wizard-datos">{{ datos_js|tojson }}</script>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('ui.static', filename='js/wizard.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('ui.static', filename='js/wizard.js') }}"></script>
+{% endblock %}

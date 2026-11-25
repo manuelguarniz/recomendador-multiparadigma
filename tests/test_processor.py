@@ -51,17 +51,18 @@ def test_pesos_base_suman_uno(perfil):
     assert sum(rk.PESOS_PERFIL[perfil].values()) == pytest.approx(1.0)
 
 
-def test_calcular_pesos_suma_uno_y_aplica_ajustes(prefs):
+def test_calcular_pesos_suma_uno_y_aplica_ajustes(arbol, prefs):
     base = rk.combinar_perfiles("ESTUDIANTE", ("ESTUDIANTE",))
-    ajustados = rk.calcular_pesos("ESTUDIANTE", ("ESTUDIANTE",), prefs(prioridad="valor"))
+    ajustes = tf.impactos_en_pesos(arbol, prefs(prioridad="valor").respuestas)
+    ajustados = rk.calcular_pesos("ESTUDIANTE", ("ESTUDIANTE",), ajustes)
     assert sum(ajustados.values()) == pytest.approx(1.0)
     assert ajustados["precio"] > base["precio"]
 
 
-def test_aplicar_ajustes_no_modifica_la_entrada(prefs):
+def test_aplicar_ajustes_no_modifica_la_entrada(arbol, prefs):
     pesos = dict(rk.PESOS_PERFIL["GAMER"])
     copia = copy.deepcopy(pesos)
-    rk.aplicar_ajustes(pesos, prefs(juegos=2, prioridad="rendimiento"))
+    rk.aplicar_ajustes(pesos, tf.impactos_en_pesos(arbol, prefs(juegos=2, prioridad="rendimiento").respuestas))
     assert pesos == copia
 
 
@@ -93,3 +94,49 @@ def test_razones_no_menciona_criterios_sin_variacion(catalogo):
     iguales = tuple(l for l in catalogo if l.ram_gb == 16)
     for r in rk.rankear(iguales, rk.PESOS_PERFIL["PROGRAMADOR"], n=len(iguales)):
         assert "ram" not in r.destacados
+
+
+@pytest.mark.parametrize("edad, etapa", [(6, "escolar"), (14, "escolar"), (15, "universitario"),
+                                         (40, "profesional"), (75, "adulto_mayor"), (120, None)])
+def test_etapa_por_edad(arbol, edad, etapa):
+    assert tf.etapa_por_edad(edad, arbol.rangos_edad) == etapa
+
+
+def test_impactos_incluyen_respuestas_por_defecto(arbol, prefs):
+    # escolar: 'prioridad' se salta y vale 'valor' por defecto -> precio +0.10
+    assert ("precio", 0.10) in tf.impactos_en_pesos(arbol, prefs(prioridad="valor").respuestas)
+    assert tf.impactos_en_pesos(arbol, prefs().respuestas) == ()
+
+
+def test_pesos_agregados_suman_uno():
+    agregados = rk.pesos_agregados(rk.PESOS_PERFIL["ESTUDIANTE"])
+    assert set(agregados) == {"costo", "jornada", "especificaciones"}
+    assert sum(agregados.values()) == pytest.approx(1.0)
+    assert agregados["jornada"] == pytest.approx(0.35)
+
+
+def test_recomendar_por_rol_cubre_los_4_roles_sin_repetir(catalogo):
+    recs = rk.recomendar_por_rol(catalogo, rk.PESOS_PERFIL["PROGRAMADOR"])
+    assert [r.roles for r in recs] == [("global",), ("costo",), ("jornada",), ("especificaciones",)]
+    assert len({r.laptop.id for r in recs}) == 4
+
+
+def test_cada_rol_elige_segun_su_criterio(catalogo):
+    pesos = rk.PESOS_PERFIL["HOGAR"]
+    recs = {r.roles[0]: r.laptop for r in rk.recomendar_por_rol(catalogo, pesos)}
+    global_ = recs["global"]
+    resto = [l for l in catalogo if l.id != global_.id]
+    assert recs["costo"].precio == min(l.precio for l in resto)
+    especificaciones = rk.recomendar_por_rol(catalogo, pesos)[3].laptop
+    assert especificaciones.gpu_score >= 80
+
+
+def test_con_pocas_laptops_los_roles_se_comparten(catalogo):
+    dos = catalogo[:2]
+    recs = rk.recomendar_por_rol(dos, rk.PESOS_PERFIL["HOGAR"])
+    assert len(recs) == 2
+    assert sorted(rol for r in recs for rol in r.roles) == sorted(("global", "costo", "jornada", "especificaciones"))
+
+
+def test_recomendar_por_rol_sin_candidatas():
+    assert rk.recomendar_por_rol((), rk.PESOS_PERFIL["HOGAR"]) == ()

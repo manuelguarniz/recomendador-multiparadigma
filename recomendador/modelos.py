@@ -7,6 +7,8 @@ modifica un objeto, siempre crea uno nuevo.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Union
 
 # Criterios del ranking: nombre -> (atributo de Laptop, True si "más es mejor")
 CRITERIOS: dict[str, tuple[str, bool]] = {
@@ -19,6 +21,19 @@ CRITERIOS: dict[str, tuple[str, bool]] = {
     "pantalla": ("pantalla_score", True),
     "precio": ("precio", False),          # menos precio = mejor
 }
+
+# Grupos de criterios que resumen el "payload" del wizard (pesos blandos 0..1)
+GRUPOS_PESO: dict[str, tuple[str, ...]] = {
+    "costo": ("precio",),
+    "jornada": ("bateria", "portabilidad"),
+    "especificaciones": ("cpu", "gpu", "ram", "almacenamiento", "pantalla"),
+}
+
+# Roles de las 4 recomendaciones, en el orden en que se eligen
+ROLES: tuple[str, ...] = ("global", "costo", "jornada", "especificaciones")
+
+ATRIBUTOS_LOGICOS: tuple[str, ...] = ("cpu", "gpu", "ram", "almacenamiento", "bateria", "portabilidad", "pantalla")
+NIVELES: tuple[str, ...] = ("baja", "media", "alta")
 
 ETIQUETAS_CRITERIO: dict[str, str] = {
     "cpu": "procesador",
@@ -42,7 +57,12 @@ FRASES_DESTACA: dict[str, str] = {
     "precio": "Precio más conveniente",
 }
 
+Valor = Union[int, str]
 
+
+# ---------------------------------------------------------------------------
+# Catálogo
+# ---------------------------------------------------------------------------
 @dataclass(frozen=True, slots=True)
 class Laptop:
     id: int
@@ -66,22 +86,157 @@ class Laptop:
         return f"{self.marca} {self.modelo}"
 
 
+# ---------------------------------------------------------------------------
+# Árbol de preguntas del wizard adaptativo
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True, slots=True)
+class Clausula:
+    """Condición atómica sobre una respuesta: `campo ∈ en` o `campo ∉ no_en`.
+    Una condición completa es una tupla de cláusulas que deben cumplirse todas (AND)."""
+    campo: str
+    en: tuple[Valor, ...] = ()
+    no_en: tuple[Valor, ...] = ()
+
+
+Condicion = tuple[Clausula, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Texto:
+    """Un texto en dos tonos: sin jerga (básico) y preciso (técnico)."""
+    basico: str
+    tecnico: str
+
+    def para(self, tono: str) -> str:
+        return self.tecnico if tono == "tecnico" else self.basico
+
+
+@dataclass(frozen=True, slots=True)
+class Opcion:
+    valor: Valor
+    texto: Texto
+    exige: tuple[tuple[str, str], ...] = ()                 # (atributo, nivel mínimo) -> hechos kanren
+    impacto_en_pesos: tuple[tuple[str, float], ...] = ()    # (criterio, delta) -> ajuste del ranking
+
+
+@dataclass(frozen=True, slots=True)
+class ReglaPoda:
+    si: Condicion
+    quitar: tuple[Valor, ...]
+    motivo: str
+
+
+@dataclass(frozen=True, slots=True)
+class Defecto:
+    si: Condicion
+    valor: Valor | tuple
+
+
+@dataclass(frozen=True, slots=True)
+class Pregunta:
+    id: str
+    etiqueta: str                       # nombre corto para el timeline
+    nivel_perfil: str                   # todos | basico | tecnico
+    tipo: str                           # unica | escala | multiple
+    tipo_valor: str                     # entero | texto
+    texto: Texto
+    opciones: tuple[Opcion, ...] = ()
+    condicion_activacion: Condicion = ()
+    reglas_poda: tuple[ReglaPoda, ...] = ()
+    valor_por_defecto: tuple[Defecto, ...] = ()
+    opciones_desde: str | None = None   # "catalogo.marcas": las opciones salen del catálogo
+    omitir_si_menos_de: int = 0         # se salta si quedan menos opciones que esto
+    obligatoria: bool = True
+    extremos: tuple[str, str] | None = None
+
+    @property
+    def condicion_completa(self) -> Condicion:
+        """Condición de activación + la rama del perfil (si la pregunta no es para todos)."""
+        rama = () if self.nivel_perfil == "todos" else (Clausula("rama", en=(self.nivel_perfil,)),)
+        return self.condicion_activacion + rama
+
+    def opcion(self, valor: Valor) -> Opcion | None:
+        return next((o for o in self.opciones if o.valor == valor), None)
+
+
+@dataclass(frozen=True, slots=True)
+class Alerta:
+    id: str
+    despues_de: str
+    si: Condicion
+    mensaje: str
+
+
+@dataclass(frozen=True, slots=True)
+class RangoEdad:
+    desde: int
+    hasta: int
+    etapa: str
+
+
+@dataclass(frozen=True, slots=True)
+class ArbolPreguntas:
+    rangos_edad: tuple[RangoEdad, ...]
+    exige_por_etapa: tuple[tuple[str, str, str], ...]   # (etapa, atributo, nivel)
+    rama_tecnica_si: Condicion
+    preguntas: tuple[Pregunta, ...]
+    alertas: tuple[Alerta, ...] = ()
+
+    @property
+    def edad_minima(self) -> int:
+        return min(r.desde for r in self.rangos_edad)
+
+    @property
+    def edad_maxima(self) -> int:
+        return max(r.hasta for r in self.rangos_edad)
+
+    @property
+    def campos_rama(self) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(c.campo for c in self.rama_tecnica_si))
+
+    def pregunta(self, pregunta_id: str) -> Pregunta | None:
+        return next((p for p in self.preguntas if p.id == pregunta_id), None)
+
+
+# ---------------------------------------------------------------------------
+# Consulta y resultado
+# ---------------------------------------------------------------------------
 @dataclass(frozen=True, slots=True)
 class Preferencias:
-    """Respuestas del cuestionario, ya validadas y tipadas."""
-    presupuesto: int          # 1: < S/2000 ... 5: > S/7000
-    uso: str                  # estudios | programacion | diseno | gaming | ingenieria | multimedia
-    etapa: str                # escolar | universitario | profesional | adulto_mayor
-    prioridad: str            # rendimiento | valor | equilibrio
-    portabilidad: int         # 1 casi nunca sale ... 3 a diario
-    bateria: int              # 1..5
-    juegos: int               # 0 no, 1 ligeros, 2 exigentes
-    almacenamiento: int       # 1 poco, 2 moderado, 3 mucho
-    nivel_tecnico: int        # 1 básico ... 3 avanzado
-    anios_uso: int            # 1: 2-3 años, 2: 4-5, 3: más de 5
-    pantalla: str             # indiferente | 13-14 | 15-16 | 17+
-    so: str                   # indiferente | WINDOWS | MACOS | LINUX
+    """Respuestas ya validadas y resueltas por el wizard (incluye valores por defecto
+    de las preguntas que se saltaron y los campos derivados `etapa` y `rama`)."""
+    nombre: str
+    edad: int
+    respuestas: tuple[tuple[str, Valor], ...]
     marcas_excluidas: tuple[str, ...] = ()
+    respondidas: tuple[str, ...] = ()          # preguntas que la persona vio y respondió
+
+    def valor(self, campo: str, defecto: Valor | None = None) -> Valor | None:
+        return dict(self.respuestas).get(campo, defecto)
+
+    @property
+    def presupuesto(self) -> int:
+        return self.valor("presupuesto")
+
+    @property
+    def pantalla(self) -> str:
+        return self.valor("pantalla", "indiferente")
+
+    @property
+    def so(self) -> str:
+        return self.valor("so", "indiferente")
+
+    @property
+    def uso(self) -> str:
+        return self.valor("uso")
+
+    @property
+    def etapa(self) -> str:
+        return self.valor("etapa")
+
+    @property
+    def rama(self) -> str:
+        return self.valor("rama", "basico")
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +250,25 @@ class LaptopPuntuada:
 
 
 @dataclass(frozen=True, slots=True)
+class Recomendacion:
+    """Una laptop recomendada y el rol (o roles) que cumple."""
+    roles: tuple[str, ...]
+    item: LaptopPuntuada
+
+    @property
+    def laptop(self) -> Laptop:
+        return self.item.laptop
+
+    @property
+    def puntaje(self) -> float:
+        return self.item.puntaje
+
+    @property
+    def incumplidos(self) -> tuple[tuple[str, str], ...]:
+        return self.item.incumplidos
+
+
+@dataclass(frozen=True, slots=True)
 class Inferencia:
     """Todo lo que concluyó el motor lógico."""
     perfil_principal: str
@@ -102,6 +276,7 @@ class Inferencia:
     requisitos: tuple[tuple[str, str, str], ...]     # (atributo, nivel mínimo, motivo)
     aptas: tuple[int, ...]                           # ids que cumplen todos los requisitos
     permitidas: tuple[int, ...]                      # ids con SO y marca válidos
+    sistemas_validos: tuple[str, ...] = ()           # SO aceptados (explícito o sugerido)
     incumplimientos: dict[int, tuple[tuple[str, str], ...]] = field(default_factory=dict)
     categorias: dict[int, tuple[str, ...]] = field(default_factory=dict)
 
@@ -111,12 +286,34 @@ class Inferencia:
 
 
 @dataclass(frozen=True, slots=True)
+class PerfilBusqueda:
+    """Payload que el wizard entrega al motor: filtros duros + pesos blandos."""
+    sistemas_permitidos: tuple[str, ...]
+    marcas_permitidas: tuple[str, ...]
+    presupuesto_maximo: float | None                 # None = sin tope
+    pesos: dict[str, float]                          # costo | jornada | especificaciones (suman 1)
+
+
+@dataclass(frozen=True, slots=True)
 class Resultado:
     preferencias: Preferencias
     inferencia: Inferencia
     pesos: dict[str, float]
-    recomendaciones: tuple[LaptopPuntuada, ...]
-    modo: str                     # "estricto" (todas cumplen) | "flexible" (se relajaron requisitos) | "sin_resultados"
+    recomendaciones: tuple[Recomendacion, ...]
+    modo: str        # "estricto" | "flexible" | "alternativas" (se relajó presupuesto/pantalla) | "sin_resultados"
     total_catalogo: int
     total_candidatas: int
     tiempos_ms: dict[str, float]
+    perfil_busqueda: PerfilBusqueda
+    alertas: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class RegistroConsulta:
+    """Una fila del historial. `numero` lo asigna el repositorio al guardarla."""
+    numero: int
+    fecha: datetime
+    perfil: str
+    modo: str
+    recomendada: str | None
+    tiempo_total_ms: float

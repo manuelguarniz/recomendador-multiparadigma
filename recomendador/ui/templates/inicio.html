@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titulo %}Inicio | JM Laptops{% endblock %}
+{% block clase_main %}inicio-pagina{% endblock %}
+{% block contenido %}
+<section class="hero-inicio">
+  <div class="hero-copia">
+    <span class="insignia">Recomendación multiparadigma</span>
+    <h1>Tu próxima laptop,<br><em>decidida con inteligencia.</em></h1>
+    <p>JM Laptops combina reglas lógicas, procesamiento funcional y coordinación imperativa para encontrar el equipo que mejor se adapta a tu presupuesto y necesidades.</p>
+    <div class="hero-acciones">
+      <a class="boton" href="{{ url_for('ui.cuestionario') }}">Encuentra tu laptop</a>
+      <a class="boton secundario" href="{{ url_for('ui.catalogo') }}">Explorar catálogo</a>
+    </div>
+  </div>
+  <div class="hero-visual" aria-label="Laptop tecnológica de JM Laptops">
+    <div class="orbita orbita-uno"></div>
+    <div class="orbita orbita-dos"></div>
+    <div class="laptop-showcase">
+      <div class="showcase-pantalla"><span>JM</span></div>
+      <div class="showcase-base"></div>
+    </div>
+  </div>
+</section>
+
+<section class="beneficios" aria-label="Características principales">
+  <article>
+    <span class="beneficio-numero">01</span>
+    <h2>Cuestionario personalizado</h2>
+    <p>Responde entre 7 y 14 preguntas, una por pantalla. Las que no aplican a tu perfil se saltan solas.</p>
+  </article>
+  <article>
+    <span class="beneficio-numero">02</span>
+    <h2>Decisión explicable</h2>
+    <p>Conoce el perfil inferido, los requisitos, el ranking y las razones de cada recomendación.</p>
+  </article>
+  <article>
+    <span class="beneficio-numero">03</span>
+    <h2>Catálogo completo</h2>
+    <p>Consulta 22 laptops con filtros por marca, sistema operativo y criterios de ordenamiento.</p>
+  </article>
+</section>
+
+<section class="cta-inicio">
+  <div>
+    <span class="insignia cta-insignia">Empieza ahora</span>
+    <h2>¿Listo para encontrar tu equipo ideal?</h2>
+  </div>
+  <a class="boton" href="{{ url_for('ui.cuestionario') }}">Comenzar recomendación</a>
+</section>
+{% endblock %}

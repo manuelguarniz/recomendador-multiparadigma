@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" role="img" aria-labelledby="title desc">
+  <title id="title">JM Laptops</title>
+  <desc id="desc">Logo moderno con una laptop y marca de verificación</desc>
+  <rect x="2" y="8" width="62" height="42" rx="7" fill="#153D68" />
+  <rect x="9" y="15" width="48" height="28" rx="3" fill="#FFFFFF" />
+  <path d="M2 52h62l-7 7H9z" fill="#77C06B" />
+  <path d="M20 30l8 8 18-20" fill="none" stroke="#77C06B" stroke-width="7" stroke-linecap="round"
+    stroke-linejoin="round" />
+  <text x="76" y="43" font-family="Poppins, Inter, Arial, sans-serif" font-size="34"
+    font-weight="800" fill="#153D68">JM</text>
+  <text x="132" y="43" font-family="Poppins, Inter, Arial, sans-serif" font-size="24"
+    font-weight="650" fill="#153D68">Laptops</text>
+</svg>

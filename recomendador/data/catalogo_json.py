@@ -1,0 +1,76 @@
+"""CAPA DE DATOS — catálogo de laptops leído de un archivo JSON (con caché)."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from recomendador.data.interfaces import ErrorCatalogo
+from recomendador.modelos import Laptop
+
+RUTA_CATALOGO = Path(__file__).resolve().parent / "laptops.json"
+MINIMO_LAPTOPS = 10
+
+
+def validar_catalogo(registros: list[dict]) -> tuple[Laptop, ...]:
+    """Convierte registros crudos en Laptop y aplica las reglas del catálogo.
+    La reutiliza cualquier implementación (JSON, SQL...) para validar lo que lee."""
+    laptops: list[Laptop] = []
+    ids_vistos: set[int] = set()
+    for numero, registro in enumerate(registros, start=1):
+        try:
+            laptop = Laptop(**registro)
+        except TypeError as error:
+            raise ErrorCatalogo(f"Registro {numero} incompleto o con campos extra: {error}") from error
+        if laptop.id in ids_vistos:
+            raise ErrorCatalogo(f"Id repetido en el catálogo: {laptop.id}")
+        ids_vistos.add(laptop.id)
+        laptops.append(laptop)
+
+    if len(laptops) < MINIMO_LAPTOPS:
+        raise ErrorCatalogo(f"La base de conocimiento debe tener al menos {MINIMO_LAPTOPS} laptops")
+    return tuple(laptops)
+
+
+class CatalogoJSON:
+    """Implementa RepositorioCatalogo sobre `laptops.json`."""
+
+    def __init__(self, ruta: Path | str = RUTA_CATALOGO) -> None:
+        self._ruta = Path(ruta)
+        self._cache: tuple[Laptop, ...] | None = None
+
+    def listar(self) -> tuple[Laptop, ...]:
+        if self._cache is None:
+            self._cache = self._cargar()
+        return self._cache
+
+    def buscar(self, laptop_id: int) -> Laptop | None:
+        return next((l for l in self.listar() if l.id == laptop_id), None)
+
+    def recargar(self) -> None:
+        self._cache = None
+
+    def _cargar(self) -> tuple[Laptop, ...]:
+        try:
+            registros = json.loads(self._ruta.read_text(encoding="utf-8"))
+        except FileNotFoundError as error:
+            raise ErrorCatalogo(f"No se encontró el catálogo en {self._ruta}") from error
+        except json.JSONDecodeError as error:
+            raise ErrorCatalogo(f"El catálogo no es un JSON válido: {error}") from error
+        return validar_catalogo(registros)
+
+
+class CatalogoEnMemoria:
+    """Implementa RepositorioCatalogo sobre una lista ya cargada (pruebas, prototipos)."""
+
+    def __init__(self, laptops) -> None:
+        self._laptops = validar_catalogo([l if isinstance(l, dict) else _a_dict(l) for l in laptops])
+
+    def listar(self) -> tuple[Laptop, ...]:
+        return self._laptops
+
+    def buscar(self, laptop_id: int) -> Laptop | None:
+        return next((l for l in self._laptops if l.id == laptop_id), None)
+
+
+def _a_dict(laptop: Laptop) -> dict:
+    return {campo: getattr(laptop, campo) for campo in Laptop.__dataclass_fields__}

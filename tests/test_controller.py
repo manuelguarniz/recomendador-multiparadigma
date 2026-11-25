@@ -1,14 +1,13 @@
 """Pruebas del paradigma imperativo/OO: validación, flujo, estado y errores."""
-import json
-
 import pytest
 
-from recomendador.controller import ErrorCatalogo, ErrorValidacion, RecomendadorController, RepositorioLaptops
+from recomendador.controller import ErrorValidacion, RecomendadorController
+from recomendador.data import CatalogoEnMemoria, HistorialEnMemoria, PreguntasJSON
 
 
 def test_validacion_convierte_tipos(controlador, formulario):
-    p = controlador.validar(formulario(presupuesto=4, juegos=2))
-    assert p.presupuesto == 4 and p.juegos == 2
+    p = controlador.validar(formulario(presupuesto=4))
+    assert p.presupuesto == 4 and p.valor("juegos") == 0 and p.etapa == "universitario"
 
 
 @pytest.mark.parametrize("cambio, campo", [
@@ -24,7 +23,7 @@ def test_validacion_detecta_errores(controlador, formulario, cambio, campo):
 
 
 def test_no_se_pueden_excluir_todas_las_marcas(controlador, formulario):
-    datos = {**formulario(), "marcas_excluidas": list(controlador.marcas_disponibles())}
+    datos = formulario(marcas_excluidas=list(controlador.marcas_disponibles()))
     with pytest.raises(ErrorValidacion) as error:
         controlador.validar(datos)
     assert "marcas_excluidas" in error.value.errores
@@ -37,50 +36,68 @@ def test_modo_estricto(controlador, formulario):
     assert all(not rec.incumplidos for rec in r.recomendaciones)
 
 
+def test_cuatro_roles_cubiertos(controlador, formulario):
+    r = controlador.procesar(formulario(presupuesto=5))
+    roles = [rol for rec in r.recomendaciones for rol in rec.roles]
+    assert sorted(roles) == sorted(("global", "costo", "jornada", "especificaciones"))
+    assert r.recomendaciones[0].roles[0] == "global"
+
+
 def test_modo_flexible_cuando_nadie_cumple_todo(controlador, formulario):
     # Gamer con presupuesto bajo: no hay RTX por menos de S/2000
-    r = controlador.procesar(formulario(uso="gaming", juegos=2, presupuesto=1))
+    r = controlador.procesar(formulario(uso="gaming", juegos=2, presupuesto=1, so="WINDOWS"))
     assert r.modo == "flexible"
     assert r.recomendaciones and all(rec.incumplidos for rec in r.recomendaciones)
+    assert r.alertas                          # presupuesto bajo + uso exigente
 
 
-def test_sin_resultados(controlador, formulario):
+def test_alternativas_respetan_so_y_marcas(controlador, formulario):
+    # No hay Mac por menos de S/2000: se relaja el presupuesto, no el sistema
     r = controlador.procesar(formulario(presupuesto=1, so="MACOS"))
+    assert r.modo == "alternativas"
+    assert r.recomendaciones and all(rec.laptop.so == "MACOS" for rec in r.recomendaciones)
+
+
+def test_alternativas_no_incluyen_marcas_excluidas(controlador, formulario):
+    r = controlador.procesar(formulario(presupuesto=1, pantalla="17+", marcas_excluidas=["Apple"]))
+    assert r.modo == "alternativas"
+    assert r.recomendaciones and all(rec.laptop.marca != "Apple" for rec in r.recomendaciones)
+
+
+def test_sin_resultados_si_el_catalogo_no_tiene_ese_so(catalogo, formulario):
+    # Catálogo sin Linux: con SO=Linux no hay laptops ni dentro ni fuera del presupuesto
+    sin_linux = CatalogoEnMemoria([l for l in catalogo if l.so != "LINUX"])
+    ctrl = RecomendadorController(sin_linux, HistorialEnMemoria(), PreguntasJSON())
+    r = ctrl.procesar(formulario(nivel_tecnico=3, so="LINUX"))
     assert r.modo == "sin_resultados" and r.recomendaciones == ()
+    assert ctrl.historial[0].recomendada is None
+
+
+def test_perfil_busqueda(controlador, formulario):
+    r = controlador.procesar(formulario(so="WINDOWS", presupuesto=2, marcas_excluidas=["HP"]))
+    pb = r.perfil_busqueda
+    assert pb.sistemas_permitidos == ("WINDOWS",)
+    assert "Apple" not in pb.marcas_permitidas and "HP" not in pb.marcas_permitidas
+    assert pb.presupuesto_maximo == 3500
+    assert sum(pb.pesos.values()) == pytest.approx(1.0, abs=1e-3)
 
 
 def test_historial_y_estadisticas(controlador, formulario):
     assert controlador.estadisticas() == {"consultas": 0}
-    controlador.procesar(formulario(uso="gaming"))
+    controlador.procesar(formulario(uso="gaming", juegos=1))
     controlador.procesar(formulario(uso="estudios"))
     assert [h.numero for h in controlador.historial] == [2, 1]
     stats = controlador.estadisticas()
     assert stats["consultas"] == 2 and stats["tiempo_promedio_ms"] > 0
 
 
+def test_el_historial_no_guarda_datos_personales(controlador, formulario):
+    controlador.procesar(formulario(nombre="Ana"))
+    registro = controlador.historial[0]
+    assert "Ana" not in repr(registro)
+
+
 def test_tiempos_por_etapa(controlador, formulario):
-    tiempos = controlador.procesar(formulario()).tiempos_ms
-    assert set(tiempos) == {"funcional_filtrado", "logico_inferencia", "funcional_ranking", "total"}
-
-
-def test_repositorio_archivo_inexistente(tmp_path):
-    with pytest.raises(ErrorCatalogo):
-        RepositorioLaptops(tmp_path / "no_existe.json").listar()
-
-
-def test_repositorio_exige_diez_items(tmp_path, catalogo):
-    from dataclasses import asdict
-    ruta = tmp_path / "pocos.json"
-    ruta.write_text(json.dumps([asdict(l) for l in catalogo[:5]]), encoding="utf-8")
-    with pytest.raises(ErrorCatalogo):
-        RepositorioLaptops(ruta).listar()
-
-
-def test_repositorio_detecta_ids_repetidos(tmp_path, catalogo):
-    from dataclasses import asdict
-    registros = [asdict(l) for l in catalogo[:10]]
-    registros[1]["id"] = registros[0]["id"]
-    ruta = tmp_path / "repetidos.json"
-    ruta.write_text(json.dumps(registros), encoding="utf-8")
-    with pytest.raises(ErrorCatalogo):
-        RecomendadorController(RepositorioLaptops(ruta)).catalogo()
+    r = controlador.procesar(formulario())
+    assert set(r.tiempos_ms) == {"wizard_validacion", "funcional_filtrado", "logico_inferencia",
+                                 "funcional_ranking", "total"}

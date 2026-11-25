@@ -7,11 +7,14 @@ puntaje(laptop) = Σ peso_criterio × valor_normalizado_criterio
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import reduce
 from types import MappingProxyType
 from typing import Callable, Iterable, Mapping
 
-from recomendador.modelos import CRITERIOS, FRASES_DESTACA, Laptop, LaptopPuntuada, Preferencias
+from recomendador.modelos import (
+    CRITERIOS, FRASES_DESTACA, GRUPOS_PESO, ROLES, Laptop, LaptopPuntuada, Recomendacion,
+)
 
 Pesos = Mapping[str, float]
 
@@ -26,19 +29,9 @@ PESOS_PERFIL: Mapping[str, Pesos] = MappingProxyType({
     "HOGAR":       dict(cpu=.05, gpu=.05, ram=.10, almacenamiento=.10, bateria=.10, portabilidad=.05, pantalla=.15, precio=.40),
 })
 
-# Ajustes por respuesta: (condición sobre las preferencias, criterio, delta)
-AJUSTES: tuple[tuple[Callable[[Preferencias], bool], str, float], ...] = (
-    (lambda p: p.prioridad == "valor", "precio", +0.10),
-    (lambda p: p.prioridad == "rendimiento", "cpu", +0.05),
-    (lambda p: p.prioridad == "rendimiento", "gpu", +0.05),
-    (lambda p: p.prioridad == "rendimiento", "precio", -0.05),
-    (lambda p: p.portabilidad == 3, "portabilidad", +0.08),
-    (lambda p: p.portabilidad == 3, "bateria", +0.05),
-    (lambda p: p.bateria >= 4, "bateria", +0.05),
-    (lambda p: p.juegos == 2, "gpu", +0.10),
-    (lambda p: p.almacenamiento == 3, "almacenamiento", +0.05),
-    (lambda p: p.anios_uso == 3, "ram", +0.05),
-)
+# Los ajustes por respuesta ya no están fijos en el código: cada opción del árbol de
+# preguntas declara su `impacto_en_pesos` y `processor.impactos_en_pesos` los reúne.
+Ajustes = Iterable[tuple[str, float]]
 
 PENALIZACION_POR_INCUMPLIMIENTO = 0.15
 
@@ -63,18 +56,24 @@ def combinar_perfiles(principal: str, perfiles: Iterable[str]) -> dict[str, floa
     return normalizar_pesos(suma)
 
 
-def aplicar_ajustes(pesos: Pesos, prefs: Preferencias) -> dict[str, float]:
-    """Aplica (con reduce) sólo los ajustes cuya condición se cumple. No modifica `pesos`."""
-    aplicables = filter(lambda ajuste: ajuste[0](prefs), AJUSTES)
+def aplicar_ajustes(pesos: Pesos, ajustes: Ajustes) -> dict[str, float]:
+    """Suma (con reduce) cada delta a su criterio, sin bajar de 0, y renormaliza.
+    No modifica `pesos`."""
     ajustados = reduce(
-        lambda acc, aj: {**acc, aj[1]: max(0.0, acc[aj[1]] + aj[2])},
-        aplicables, dict(pesos),
+        lambda acc, aj: {**acc, aj[0]: max(0.0, acc[aj[0]] + aj[1])},
+        ajustes, dict(pesos),
     )
     return normalizar_pesos(ajustados)
 
 
-def calcular_pesos(principal: str, perfiles: Iterable[str], prefs: Preferencias) -> dict[str, float]:
-    return aplicar_ajustes(combinar_perfiles(principal, perfiles), prefs)
+def calcular_pesos(principal: str, perfiles: Iterable[str], ajustes: Ajustes = ()) -> dict[str, float]:
+    return aplicar_ajustes(combinar_perfiles(principal, perfiles), ajustes)
+
+
+def pesos_agregados(pesos: Pesos) -> dict[str, float]:
+    """Resume los 8 criterios en los 3 pesos blandos del wizard: costo, jornada y especificaciones."""
+    return {grupo: round(reduce(lambda acc, c: acc + pesos.get(c, 0.0), criterios, 0.0), 4)
+            for grupo, criterios in GRUPOS_PESO.items()}
 
 
 # ---------------------------------------------------------------------------
@@ -136,10 +135,50 @@ def rankear(laptops: Iterable[Laptop], pesos: Pesos,
 
 
 # ---------------------------------------------------------------------------
+# Las 4 recomendaciones por rol
+# ---------------------------------------------------------------------------
+def claves_por_rol(normalizar: Callable[[Laptop, str], float]) -> dict[str, Callable[[LaptopPuntuada], tuple]]:
+    """Cómo se ordena cada rol (menor clave = mejor). El desempate siempre es el puntaje global."""
+    suma = lambda r, criterios: reduce(lambda acc, c: acc + normalizar(r.laptop, c), criterios, 0.0)
+    return {
+        "global": lambda r: (-r.puntaje, r.laptop.precio),
+        "costo": lambda r: (r.laptop.precio, -r.puntaje),
+        "jornada": lambda r: (-suma(r, GRUPOS_PESO["jornada"]), -r.puntaje),
+        "especificaciones": lambda r: (-suma(r, ("cpu", "gpu", "ram", "almacenamiento")), -r.puntaje),
+    }
+
+
+def recomendar_por_rol(laptops: Iterable[Laptop], pesos: Pesos,
+                       incumplimientos: Mapping[int, tuple[tuple[str, str], ...]] | None = None
+                       ) -> tuple[Recomendacion, ...]:
+    """Elige, en orden, la mejor laptop para cada rol (global, costo, jornada,
+    especificaciones) sin repetir. Si ya no quedan laptops distintas, el rol se
+    suma a la que ya lo gana. Devuelve de 0 a 4 recomendaciones que cubren los 4 roles."""
+    candidatas = tuple(laptops)
+    if not candidatas:
+        return ()
+    puntuadas = rankear(candidatas, pesos, incumplimientos, n=len(candidatas))
+    claves = claves_por_rol(normalizador(candidatas))
+
+    def elegir(acumulado: tuple[Recomendacion, ...], rol: str) -> tuple[Recomendacion, ...]:
+        usados = frozenset(map(lambda r: r.laptop.id, acumulado))
+        orden = sorted(puntuadas, key=claves[rol])
+        nueva = next(filter(lambda p: p.laptop.id not in usados, orden), None)
+        if nueva is not None:
+            return acumulado + (Recomendacion((rol,), nueva),)
+        ganadora = orden[0].laptop.id
+        return tuple(map(lambda r: replace(r, roles=r.roles + (rol,)) if r.laptop.id == ganadora else r,
+                         acumulado))
+
+    return reduce(elegir, ROLES, ())
+
+
+# ---------------------------------------------------------------------------
 # Explicación
 # ---------------------------------------------------------------------------
-def razones(puntuada: LaptopPuntuada, cuantas: int = 3) -> tuple[str, ...]:
+def razones(puntuada: LaptopPuntuada | Recomendacion, cuantas: int = 3) -> tuple[str, ...]:
     """Los criterios en que destaca frente a las otras candidatas, en lenguaje natural."""
+    puntuada = getattr(puntuada, "item", puntuada)
     aportes = dict(puntuada.contribuciones)
     return tuple(map(lambda c: f"{FRASES_DESTACA[c]} (aporta {round(aportes[c] * 100)} pts)",
                      puntuada.destacados[:cuantas]))

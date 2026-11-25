@@ -1,5 +1,11 @@
 {% extends "base.html" %}
 {% from "_macros.html" import soles, specs, etiquetas_categoria with context %}
+{% macro roles_de(rec) -%}
+<ul class="roles">{% for rol in rec.roles %}<li class="rol rol-{{ rol }}">{{ txt.ROLES[rol][0] }}</li>{% endfor %}</ul>
+{%- endmacro %}
+{% macro falta(rec) -%}
+{% if rec.incumplidos %}<p class="falta">Le falta: {% for a, n in rec.incumplidos %}{{ txt.ATRIBUTOS[a]|lower }} {{ txt.NIVELES[n] }}{{ ", " if not loop.last }}{% endfor %}.</p>{% endif %}
+{%- endmacro %}
 {% block titulo %}Tu recomendación{% endblock %}
 {% block clase_main %}resultado{% endblock %}
 {% block contenido %}
@@ -7,22 +13,31 @@
 {% set perfil = txt.PERFILES[inf.perfil_principal] %}
 
 <div class="columna-principal">
-  <p class="volver"><a href="{{ url_for('ui.cuestionario') }}">Cambiar mis respuestas</a></p>
-  <h1 class="titular">Para tu perfil {{ perfil[0]|lower }}, te recomendamos:</h1>
+  <p class="volver"><a href="{{ url_for('ui.cuestionario') }}">Empezar de nuevo</a></p>
+  <h1 class="titular">{{ r.preferencias.nombre }}, para tu perfil {{ perfil[0]|lower }} te recomendamos:</h1>
 
-  {% if r.modo == 'flexible' %}
-  <div class="aviso aviso-flexible" role="status">
+  {% for mensaje in r.alertas %}
+  <output class="aviso aviso-flexible"><p>{{ mensaje }}</p></output>
+  {% endfor %}
+
+  {% if r.modo == 'alternativas' %}
+  <output class="aviso aviso-flexible">
+    <p><strong>Ampliamos tus preferencias.</strong> Ninguna laptop con tu sistema operativo y tus marcas entra en tu presupuesto y tamaño de pantalla. Estas opciones se salen de esos dos filtros, pero respetan tu sistema y las marcas que excluiste.</p>
+  </output>
+  {% elif r.modo == 'flexible' %}
+  <output class="aviso aviso-flexible">
     <p><strong>{{ txt.MODOS['flexible'] }}.</strong> Cada requisito que no cumplen baja su puntaje en 15&nbsp;%. Abajo indicamos qué les falta.</p>
-  </div>
+  </output>
   {% endif %}
 
   {% if not r.recomendaciones %}
-  <div class="aviso aviso-error" role="status">
-    <p><strong>No hay laptops con esos filtros.</strong> Sube el presupuesto, elige otro tamaño de pantalla o quita alguna marca excluida.</p>
-  </div>
+  <output class="aviso aviso-error">
+    <p><strong>No hay laptops con esos filtros.</strong> Ninguna laptop del catálogo tiene el sistema operativo elegido sin pertenecer a una marca excluida. Elige otro sistema o quita alguna marca excluida.</p>
+  </output>
   {% else %}
     {% set ganador = r.recomendaciones[0] %}
     <article class="ganadora">
+      {{ roles_de(ganador) }}
       <header>
         <div>
           <h2><a href="{{ url_for('ui.detalle', laptop_id=ganador.laptop.id) }}">{{ ganador.laptop.nombre }}</a></h2>
@@ -40,23 +55,21 @@
           {% for razon in razones(ganador) %}<li>{{ razon }}</li>{% endfor %}
           {% if r.modo == 'estricto' %}<li>Cumple los {{ inf.requisitos|length }} requisitos que dedujimos de tus respuestas.</li>{% endif %}
         </ul>
-        {% if ganador.incumplidos %}
-        <p class="falta">Le falta: {% for a, n in ganador.incumplidos %}{{ txt.ATRIBUTOS[a]|lower }} {{ txt.NIVELES[n] }}{{ ", " if not loop.last }}{% endfor %}.</p>
-        {% endif %}
+        {{ falta(ganador) }}
       </div>
     </article>
 
     {% if r.recomendaciones|length > 1 %}
-    <h2 class="subtitulo">También te pueden servir</h2>
+    <h2 class="subtitulo">Otras opciones según lo que más te importe</h2>
     <div class="alternativas">
       {% for item in r.recomendaciones[1:] %}
       <article class="alternativa">
+        {{ roles_de(item) }}
         <h3><a href="{{ url_for('ui.detalle', laptop_id=item.laptop.id) }}">{{ item.laptop.nombre }}</a></h3>
         <p class="precio">{{ soles(item.laptop.precio) }} <span class="puntaje-chico">{{ (item.puntaje * 100)|round|int }} / 100</span></p>
+        <p class="rol-descripcion">{{ txt.ROLES[item.roles[0]][1] }}</p>
         <ul>{% for razon in razones(item, 2) %}<li>{{ razon }}</li>{% endfor %}</ul>
-        {% if item.incumplidos %}
-        <p class="falta">Le falta: {% for a, n in item.incumplidos %}{{ txt.ATRIBUTOS[a]|lower }} {{ txt.NIVELES[n] }}{{ ", " if not loop.last }}{% endfor %}.</p>
-        {% endif %}
+        {{ falta(item) }}
       </article>
       {% endfor %}
     </div>
@@ -91,6 +104,28 @@
   </section>
 
   <section>
+    <h3>Perfil de búsqueda <span class="paradigma">wizard</span></h3>
+    {% set pb = r.perfil_busqueda %}
+    <p class="nota">Etapa {{ txt.ETAPAS[r.preferencias.etapa] }} · {{ txt.RAMAS[r.preferencias.rama] }} · {{ r.preferencias.respondidas|length }} preguntas respondidas.</p>
+    <h4>Filtros duros</h4>
+    <ul class="lista-razon">
+      <li><strong>Sistemas:</strong> {% for s in pb.sistemas_permitidos %}{{ txt.SISTEMAS[s] }}{{ ", " if not loop.last }}{% endfor %}</li>
+      <li><strong>Marcas:</strong> {{ pb.marcas_permitidas|join(", ") or "ninguna" }}</li>
+      <li><strong>Presupuesto máximo:</strong> {{ soles(pb.presupuesto_maximo) if pb.presupuesto_maximo else "sin tope" }}</li>
+    </ul>
+    <h4>Pesos blandos</h4>
+    <ul class="pesos">
+      {% for g, w in pb.pesos.items() %}
+      <li>
+        <span class="nombre">{{ txt.GRUPOS_PESO[g] }}</span>
+        <span class="barra-peso" aria-hidden="true"><span style="width: {{ (w * 100)|round(1) }}%"></span></span>
+        <span class="valor">{{ "%.2f"|format(w) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section>
     <h3>Ranking ponderado <span class="paradigma">funcional</span></h3>
     <p class="nota">De {{ r.total_catalogo }} laptops, {{ r.total_candidatas }} entran en tu presupuesto y tamaño. Cada criterio pesa así:</p>
     <ul class="pesos">
@@ -109,6 +144,7 @@
     <p class="nota">Modo: {{ txt.MODOS[r.modo]|lower }}.</p>
     <table class="tiempos">
       <tbody>
+        <tr><th scope="row">Wizard (validación y poda)</th><td>{{ r.tiempos_ms.wizard_validacion }} ms</td></tr>
         <tr><th scope="row">Filtrado y hechos</th><td>{{ r.tiempos_ms.funcional_filtrado }} ms</td></tr>
         <tr><th scope="row">Inferencia lógica</th><td>{{ r.tiempos_ms.logico_inferencia }} ms</td></tr>
         <tr><th scope="row">Ranking</th><td>{{ r.tiempos_ms.funcional_ranking }} ms</td></tr>

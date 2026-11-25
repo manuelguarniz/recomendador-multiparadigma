@@ -13,7 +13,7 @@ from __future__ import annotations
 from functools import reduce
 from typing import Callable, Iterable
 
-from recomendador.modelos import Laptop, Preferencias
+from recomendador.modelos import ArbolPreguntas, Laptop, Preferencias, RangoEdad, Valor
 
 Predicado = Callable[[Laptop], bool]
 
@@ -102,6 +102,41 @@ def extraer_hechos(laptops: Iterable[Laptop]) -> tuple[tuple[int, str, str], ...
 def seleccionar_por_ids(laptops: Iterable[Laptop], ids: Iterable[int]) -> tuple[Laptop, ...]:
     conjunto = frozenset(ids)
     return tuple(filter(lambda l: l.id in conjunto, laptops))
+
+
+# ---------------------------------------------------------------------------
+# Wizard: datos derivados y hechos que salen del árbol de preguntas
+# ---------------------------------------------------------------------------
+def etapa_por_edad(edad: int, rangos: Iterable[RangoEdad]) -> str | None:
+    """Discretiza la edad en una etapa (escolar, universitario...)."""
+    return next(map(lambda r: r.etapa, filter(lambda r: r.desde <= edad <= r.hasta, rangos)), None)
+
+
+def hechos_exigencias(arbol: ArbolPreguntas) -> tuple[tuple[str, Valor, str, str], ...]:
+    """Árbol -> hechos (pregunta, valor, atributo, nivel) para la relación lógica
+    `preferencia_exige`. Incluye lo que exige cada etapa (campo derivado)."""
+    por_opcion = (
+        (p.id, o.valor, atributo, nivel)
+        for p in arbol.preguntas for o in p.opciones for atributo, nivel in o.exige
+    )
+    por_etapa = map(lambda e: ("etapa", e[0], e[1], e[2]), arbol.exige_por_etapa)
+    return (*por_opcion, *por_etapa)
+
+
+def impactos_en_pesos(arbol: ArbolPreguntas, respuestas: Iterable[tuple[str, Valor]]) -> tuple[tuple[str, float], ...]:
+    """Ajustes (criterio, delta) de las opciones elegidas, incluidas las que se
+    asignaron por defecto al saltar una pregunta."""
+    elegidas = dict(respuestas)
+    opciones = filter(None, map(lambda p: p.opcion(elegidas.get(p.id)) if p.tipo != "multiple" else None,
+                                arbol.preguntas))
+    return reduce(lambda acc, o: acc + o.impacto_en_pesos, opciones, ())
+
+
+def marcas_permitidas(catalogo: Iterable[Laptop], sistemas: Iterable[str],
+                      excluidas: Iterable[str]) -> tuple[str, ...]:
+    """Marcas del catálogo que ofrecen alguno de los SO válidos y no fueron excluidas."""
+    validos, fuera = frozenset(sistemas), frozenset(excluidas)
+    return valores_unicos(filter(lambda l: l.so in validos and l.marca not in fuera, catalogo), "marca")
 
 
 # ---------------------------------------------------------------------------

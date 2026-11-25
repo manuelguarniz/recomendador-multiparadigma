@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titulo %}Empecemos | JM Laptops{% endblock %}
+{% block clase_main %}angosto inicio{% endblock %}
+{% block contenido %}
+<section class="portada" aria-labelledby="portada-titulo">
+  <div class="portada-contenido">
+    <span class="insignia">Recomendador inteligente</span>
+    <h1 id="portada-titulo">Encuentra la laptop que <em>trabaja como tú.</em></h1>
+    <p>Primero cuéntanos quién eres. Las preguntas se adaptan a tu edad y a lo que necesitas.</p>
+  </div>
+  <div class="portada-visual" id="laptop-3d" aria-label="Laptop 3D interactiva de JM Laptops">
+    <div class="laptop-ilustrada" aria-hidden="true">
+      <div class="pantalla"><span>JM</span></div>
+      <div class="base"></div>
+    </div>
+    <canvas class="three-canvas" tabindex="-1"></canvas>
+  </div>
+</section>
+
+{% if errores %}
+<div class="aviso aviso-error" role="alert">
+  <p><strong>Revisa tus datos.</strong></p>
+  <ul>{% for campo, msg in errores.items() %}<li>{{ msg }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<form method="post" action="{{ url_for('ui.empezar') }}" class="datos-personales" novalidate>
+  <h2>Antes de empezar</h2>
+  <div class="campo {% if 'nombre' in errores %}con-error{% endif %}">
+    <label for="nombre">¿Cómo te llamas?</label>
+    <input id="nombre" name="nombre" type="text" autocomplete="given-name" maxlength="40" required
+           value="{{ valores.get('nombre', '') }}"
+           {% if 'nombre' in errores %}aria-invalid="true" aria-describedby="error-nombre"{% endif %}>
+    {% if 'nombre' in errores %}<p class="error-campo" id="error-nombre">{{ errores.nombre }}</p>{% endif %}
+  </div>
+  <div class="campo campo-corto {% if 'edad' in errores %}con-error{% endif %}">
+    <label for="edad">¿Cuántos años tienes?</label>
+    <input id="edad" name="edad" type="number" inputmode="numeric" min="{{ edad_min }}" max="{{ edad_max }}" required
+           value="{{ valores.get('edad', '') }}"
+           {% if 'edad' in errores %}aria-invalid="true" aria-describedby="error-edad"{% endif %}>
+    {% if 'edad' in errores %}<p class="error-campo" id="error-edad">{{ errores.edad }}</p>{% endif %}
+  </div>
+  <p class="nota-privacidad">Usamos tu nombre solo para hablarte durante esta consulta; no se guarda en el historial.</p>
+  <div class="acciones">
+    <button type="submit" class="boton listo">Empezar cuestionario</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('ui.static', filename='js/laptop3d.js') }}"></script>
+{% endblock %}

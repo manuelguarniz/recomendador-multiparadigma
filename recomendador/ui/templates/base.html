@@ -3,20 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}Elige tu laptop{% endblock %}</title>
+  <meta name="theme-color" content="#153D68">
+  <title>{% block titulo %}JM Laptops{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('ui.static', filename='css/estilos.css') }}">
+  <link rel="icon" href="{{ url_for('ui.static', filename='logo-jm-laptops.svg') }}" type="image/svg+xml">
 </head>
 <body>
   <header class="barra">
-    <a class="marca" href="{{ url_for('ui.cuestionario') }}">
-      <span class="led" aria-hidden="true"></span>Elige tu laptop
+    <a class="marca" href="{{ url_for('ui.inicio') }}" aria-label="JM Laptops, inicio">
+      <img class="marca-logo" src="{{ url_for('ui.static', filename='logo-jm-laptops.svg') }}" alt="">
     </a>
     <nav aria-label="Principal">
       {% set actual = request.endpoint %}
-      <a href="{{ url_for('ui.cuestionario') }}" {% if actual in ('ui.cuestionario', 'ui.recomendar') %}aria-current="page"{% endif %}>Recomendar</a>
+      <a href="{{ url_for('ui.inicio') }}" {% if actual == 'ui.inicio' %}aria-current="page"{% endif %}>Inicio</a>
+      <a href="{{ url_for('ui.cuestionario') }}" {% if actual in ('ui.cuestionario', 'ui.empezar', 'ui.recomendar') %}aria-current="page"{% endif %}>Recomendar</a>
       <a href="{{ url_for('ui.catalogo') }}" {% if actual in ('ui.catalogo', 'ui.detalle') %}aria-current="page"{% endif %}>Catálogo</a>
       <a href="{{ url_for('ui.historial') }}" {% if actual == 'ui.historial' %}aria-current="page"{% endif %}>Historial</a>
     </nav>
@@ -24,7 +27,7 @@
   <main class="{% block clase_main %}{% endblock %}">
     {% block contenido %}{% endblock %}
   </main>
-  <footer class="pie">Precios referenciales en soles. Proyecto académico.</footer>
+  <footer class="pie"><strong>JM Laptops</strong> · La tecnología que se adapta a ti · Proyecto académico</footer>
   {% block scripts %}{% endblock %}
 </body>
 </html>

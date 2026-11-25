@@ -4,7 +4,7 @@
 <h1 class="titular">Historial de consultas</h1>
 
 {% if not registros %}
-<p class="bajada">Todavía no hay consultas en esta sesión. <a href="{{ url_for('ui.cuestionario') }}">Haz la primera</a>.</p>
+<p class="bajada">Todavía no hay consultas desde que se inició el servidor. <a href="{{ url_for('ui.cuestionario') }}">Haz la primera</a>.</p>
 {% else %}
 <dl class="resumen">
   <div><dt>Consultas</dt><dd>{{ stats.consultas }}</dd></div>

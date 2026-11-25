@@ -59,20 +59,11 @@ facts(requiere,
       ("INGENIERIA", "ram", "media"),
       ("INGENIERIA", "gpu", "media"))
 
-# preferencia_exige(Pregunta, Valor, Atributo, NivelMinimo): requisitos que
-# nacen de respuestas individuales, sin importar el perfil.
-preferencia_exige = Relation("preferencia_exige")
-facts(preferencia_exige,
-      ("portabilidad", 3, "portabilidad", "alta"),
-      ("portabilidad", 3, "bateria", "media"),
-      ("portabilidad", 2, "portabilidad", "media"),
-      ("bateria", 4, "bateria", "media"),
-      ("bateria", 5, "bateria", "alta"),
-      ("almacenamiento", 2, "almacenamiento", "media"),
-      ("almacenamiento", 3, "almacenamiento", "alta"),
-      ("anios_uso", 3, "ram", "media"),
-      ("juegos", 2, "gpu", "alta"),
-      ("etapa", "adulto_mayor", "pantalla", "media"))
+# preferencia_exige(Pregunta, Valor, Atributo, NivelMinimo): requisitos que nacen
+# de respuestas individuales. YA NO es un hecho fijo: lo declara cada opción del
+# árbol de preguntas (`exige`) y se carga en cada consulta (ver reglas.construir_base).
+
+# uso_tecnico / rama del perfil, activación y poda de preguntas: ver `wizard.py`.
 
 # so_elegido(Preferencia, SO): qué sistemas acepta cada preferencia explícita.
 so_elegido = Relation("so_elegido")
