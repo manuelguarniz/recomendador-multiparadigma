@@ -14,7 +14,16 @@
 
 <div class="columna-principal">
   <p class="volver"><a href="{{ url_for('ui.cuestionario') }}">Empezar de nuevo</a></p>
-  <h1 class="titular">{{ r.preferencias.nombre }}, para tu perfil {{ perfil[0]|lower }} te recomendamos:</h1>
+  {% set clave_emocion = txt.emocion(r.modo, r.recomendaciones[0].puntaje if r.recomendaciones else None) %}
+  {% set gif, gif_alt, gif_frase, gif_fuente = txt.EMOCIONES[clave_emocion] %}
+  <div class="encabezado-resultado">
+    <h1 class="titular">{{ r.preferencias.nombre }}, para tu perfil {{ perfil[0]|lower }} te recomendamos:</h1>
+    <figure class="reaccion reaccion-{{ clave_emocion }}">
+      <img src="{{ gif }}" alt="{{ gif_alt }}" width="140" height="140" loading="eager" decoding="async"
+           referrerpolicy="no-referrer" onerror="this.closest('figure').hidden = true">
+      <figcaption>{{ gif_frase }} <a href="{{ gif_fuente }}" target="_blank" rel="noopener noreferrer">vía Tenor</a></figcaption>
+    </figure>
+  </div>
 
   {% for mensaje in r.alertas %}
   <output class="aviso aviso-flexible"><p>{{ mensaje }}</p></output>

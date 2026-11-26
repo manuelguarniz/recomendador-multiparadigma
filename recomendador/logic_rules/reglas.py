@@ -119,11 +119,21 @@ def cumple_todos(b: BaseConocimiento, l, requisitos: tuple[tuple[str, str], ...]
     return lall(b.atributo(l, atrib, x), bc.cumple(x, nivel), cumple_todos(b, l, tuple(resto)))
 
 
-def incumple(b: BaseConocimiento, l, a, n, requisitos: tuple[tuple[str, str], ...]):
+def incumple(b: BaseConocimiento, l, a, n, requisitos: tuple[tuple[str, str], ...], es_permitida=None):
     """Las metas van de la más selectiva a la menos: primero el requisito y los niveles que
-    no lo cumplen; así `atributo` solo devuelve las laptops que fallan (evita recorrer todo)."""
+    no lo cumplen; así `atributo` solo devuelve las laptops que fallan (evita recorrer todo).
+    `es_permitida` reemplaza a la regla `permitida` cuando sus resultados ya se dedujeron."""
     x = var()
-    return lall(membero((a, n), requisitos), bc.no_cumple(x, n), b.atributo(l, a, x), permitida(b, l))
+    filtro = es_permitida(l) if es_permitida is not None else permitida(b, l)
+    return lall(membero((a, n), requisitos), bc.no_cumple(x, n), b.atributo(l, a, x), filtro)
+
+
+def _hechos_permitida(ids: tuple[int, ...]) -> Relation:
+    """permitida_id(L): las permitidas ya deducidas, cargadas como hechos."""
+    permitida_id = Relation("permitida_id")
+    if ids:
+        facts(permitida_id, *((i,) for i in ids))
+    return permitida_id
 
 
 def categoria(b: BaseConocimiento, l, c):
@@ -175,16 +185,30 @@ def consultar_permitidas(b: BaseConocimiento) -> tuple[int, ...]:
     return tuple(sorted(set(run(0, l, permitida(b, l)))))
 
 
-def consultar_aptas(b: BaseConocimiento, requisitos: tuple[tuple[str, str], ...]) -> tuple[int, ...]:
+def consultar_aptas(b: BaseConocimiento, requisitos: tuple[tuple[str, str], ...],
+                    permitidas: Iterable[int] | None = None) -> tuple[int, ...]:
+    """apta(L) :- permitida(L), cumple_todos(L, Requisitos).
+    Si ya se dedujeron las permitidas, se cargan como hechos `permitida_id(L)` para no
+    repetir la regla; y los requisitos más exigentes van primero porque descartan antes."""
     l = var()
-    return tuple(sorted(set(run(0, l, permitida(b, l), cumple_todos(b, l, requisitos)))))
+    mas_exigentes = tuple(sorted(requisitos, key=lambda r: -bc.NIVELES.index(r[1])))
+    if permitidas is None:
+        return tuple(sorted(set(run(0, l, permitida(b, l), cumple_todos(b, l, mas_exigentes)))))
+    ids = tuple(permitidas)
+    if not ids:
+        return ()
+    return tuple(sorted(set(run(0, l, _hechos_permitida(ids)(l), cumple_todos(b, l, mas_exigentes)))))
 
 
-def consultar_incumplimientos(b: BaseConocimiento, requisitos: tuple[tuple[str, str], ...]
+def consultar_incumplimientos(b: BaseConocimiento, requisitos: tuple[tuple[str, str], ...],
+                              permitidas: Iterable[int] | None = None
                               ) -> dict[int, tuple[tuple[str, str], ...]]:
     l, a, n = var(), var(), var()
+    if permitidas is not None and not tuple(permitidas):
+        return {}
+    es_permitida = _hechos_permitida(tuple(permitidas)) if permitidas is not None else None
     agrupado: dict[int, list[tuple[str, str]]] = {}
-    for laptop_id, atrib, nivel in set(run(0, (l, a, n), incumple(b, l, a, n, requisitos))):
+    for laptop_id, atrib, nivel in set(run(0, (l, a, n), incumple(b, l, a, n, requisitos, es_permitida))):
         agrupado.setdefault(laptop_id, []).append((atrib, nivel))
     return {k: tuple(sorted(v)) for k, v in agrupado.items()}
 
@@ -205,6 +229,11 @@ def _categorias_del_catalogo(hechos_atributos: tuple[tuple[int, str, str], ...]
     return tuple(consultar_categorias(construir_base(None, (), hechos_atributos)).items())
 
 
+def categorias_del_catalogo(hechos_atributos: Iterable[tuple[int, str, str]]) -> dict[int, tuple[str, ...]]:
+    """Categorías de todo el catálogo (memorizadas mientras el catálogo no cambie)."""
+    return dict(_categorias_del_catalogo(tuple(hechos_atributos)))
+
+
 def permitidas_en(preferencias: Preferencias, laptops: Iterable[Laptop]) -> tuple[int, ...]:
     """Ids de `laptops` con SO válido y marca no excluida, sin mirar requisitos.
     Lo usa el controlador para buscar alternativas fuera del presupuesto o la pantalla."""
@@ -219,13 +248,14 @@ def inferir(preferencias: Preferencias, laptops: Iterable[Laptop],
     b = construir_base(preferencias, tuple(laptops), hechos_atributos, exigencias)
     requisitos_con_motivo = consultar_requisitos(b)
     requisitos = tuple((a, n) for a, n, _ in requisitos_con_motivo)
+    permitidas = consultar_permitidas(b)
     return Inferencia(
         perfil_principal=consultar_perfil_principal(b),
         perfiles=consultar_perfiles(b),
         requisitos=requisitos_con_motivo,
-        aptas=consultar_aptas(b, requisitos),
-        permitidas=consultar_permitidas(b),
+        aptas=consultar_aptas(b, requisitos, permitidas),
+        permitidas=permitidas,
         sistemas_validos=consultar_sistemas_validos(b),
-        incumplimientos=consultar_incumplimientos(b, requisitos),
+        incumplimientos=consultar_incumplimientos(b, requisitos, permitidas),
         categorias=dict(_categorias_del_catalogo(hechos_atributos)),
     )

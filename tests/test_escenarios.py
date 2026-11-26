@@ -13,7 +13,7 @@ ESCENARIOS = [
     ("Universitario que la lleva a diario", "estricto",
      dict(edad=20, uso="estudios", portabilidad=3, bateria=4, presupuesto=3),
      "ESTUDIANTE", lambda l: l.peso_kg <= 1.5 and l.bateria_horas >= 7),
-    ("Adulto mayor con poco presupuesto", "flexible",
+    ("Adulto mayor con poco presupuesto", "estricto",
      dict(edad=68, uso="multimedia", nivel_tecnico=1, presupuesto=1, prioridad="valor"),
      "HOGAR", lambda l: l.precio <= 2000 and l.so != "LINUX"),
     ("Diseñador que quiere macOS", "estricto",
@@ -32,8 +32,10 @@ ESCENARIOS = [
 ]
 
 
-# El adulto mayor exige pantalla media o mejor, pero ninguna laptop de menos de
-# S/2000 la tiene: el sistema debe pasar a modo flexible sin romper el presupuesto.
+# El adulto mayor exige pantalla media o mejor. Con el catálogo ampliado ya hay una
+# de menos de S/2000 que la cumple (ASUS Vivobook 16 de Tiendamia), así que es estricto.
+# El modo flexible se cubre con el escenario del gamer de bajo presupuesto en evaluacion.py
+# y en test_controller.py.
 
 @pytest.mark.parametrize("nombre, modo, respuestas, perfil, condicion", ESCENARIOS, ids=[e[0] for e in ESCENARIOS])
 def test_escenario(controlador, formulario, nombre, modo, respuestas, perfil, condicion):

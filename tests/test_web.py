@@ -1,4 +1,6 @@
 """Pruebas de la interfaz web (Flask test client)."""
+import pytest
+
 
 
 def test_paginas_principales(cliente):
@@ -62,3 +64,26 @@ def test_historial_registra_consultas(cliente, formulario):
     cliente.post("/recomendar", data=formulario())
     html = cliente.get("/historial").get_data(as_text=True)
     assert "Tiempo promedio" in html
+
+
+# ---------------------------------------------------------------- reacción animada
+@pytest.mark.parametrize("modo, puntaje, esperada", [
+    ("estricto", 0.95, "celebracion"), ("estricto", 0.6, "contento"), ("flexible", 0.7, "pensativo"),
+    ("alternativas", 0.68, "triste"), ("sin_resultados", None, "llorando"),
+])
+def test_emocion_segun_el_resultado(modo, puntaje, esperada):
+    from recomendador.ui import etiquetas
+    assert etiquetas.emocion(modo, puntaje) == esperada
+    gif, alt, frase, fuente = etiquetas.EMOCIONES[esperada]
+    assert gif.endswith(".gif") and fuente.startswith("https://tenor.com/") and alt and frase
+
+
+def test_resultado_muestra_la_reaccion(cliente, formulario):
+    html = cliente.post("/recomendar", data=formulario()).get_data(as_text=True)
+    assert 'class="reaccion reaccion-' in html and "media1.tenor.com" in html
+
+
+def test_catalogo_filtra_por_tienda_y_enlaza(cliente):
+    html = cliente.get("/catalogo?tienda=Plaza+Vea").get_data(as_text=True)
+    assert "plazavea.com.pe" in html and "falabella.com.pe" not in html
+    assert '<option value="Tiendamia"' in html

@@ -18,6 +18,12 @@
       {% for s in sistemas %}<option value="{{ s }}" {% if filtro.so == s %}selected{% endif %}>{{ txt.SISTEMAS[s] }}</option>{% endfor %}
     </select>
   </label>
+  <label>Tienda
+    <select name="tienda">
+      <option value="">Todas</option>
+      {% for t in tiendas %}<option value="{{ t }}" {% if filtro.tienda == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>
+  </label>
   <label>Ordenar por
     <select name="orden">
       {% for valor, texto in [('precio_asc', 'Precio: menor a mayor'), ('precio_desc', 'Precio: mayor a menor'), ('rendimiento', 'Rendimiento'), ('peso', 'Más ligeras'), ('bateria', 'Más batería')] %}
@@ -31,13 +37,14 @@
 {% if laptops %}
 <div class="tabla-envoltura">
 <table class="tabla">
-  <thead><tr><th scope="col">Laptop</th><th scope="col">Procesador</th><th scope="col">Gráfica</th><th scope="col">RAM</th><th scope="col">Peso</th><th scope="col" class="num">Precio</th></tr></thead>
+  <thead><tr><th scope="col">Laptop</th><th scope="col">Procesador</th><th scope="col">Gráfica</th><th scope="col">RAM</th><th scope="col">Peso</th><th scope="col" class="num">Precio</th><th scope="col">Tienda</th></tr></thead>
   <tbody>
     {% for l in laptops %}
     <tr>
       <td><a href="{{ url_for('ui.detalle', laptop_id=l.id) }}">{{ l.nombre }}</a>{{ etiquetas_categoria(categorias.get(l.id)) }}</td>
       <td>{{ l.cpu }}</td><td>{{ l.gpu }}</td><td class="corto">{{ l.ram_gb }} GB</td><td class="corto">{{ l.peso_kg }} kg</td>
       <td class="num">{{ soles(l.precio) }}</td>
+      <td class="corto">{% if l.link_compra %}<a href="{{ l.link_compra }}" target="_blank" rel="noopener noreferrer">{{ l.tienda or "Ver" }}</a>{% else %}—{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

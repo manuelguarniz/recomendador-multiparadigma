@@ -252,14 +252,14 @@ class RecomendadorController:
             )
         return self._mapa_marcas
 
-    def catalogo(self, marca: str = "", so: str = "", orden: str = "precio_asc") -> tuple[Laptop, ...]:
-        return processor.consultar_catalogo(self._catalogo.listar(), marca, so, orden)
+    def catalogo(self, marca: str = "", so: str = "", orden: str = "precio_asc",
+                 tienda: str = "") -> tuple[Laptop, ...]:
+        return processor.consultar_catalogo(self._catalogo.listar(), marca, so, orden, tienda)
 
     def categorias(self) -> dict[int, tuple[str, ...]]:
         """Categoría de cada laptop del catálogo, inferida por el motor lógico."""
         laptops = self._catalogo.listar()
-        base = logic_rules.construir_base(None, laptops, processor.extraer_hechos(laptops))
-        return logic_rules.consultar_categorias(base)
+        return logic_rules.categorias_del_catalogo(processor.extraer_hechos(laptops))
 
     def detalle(self, laptop_id: int) -> Laptop | None:
         return self._catalogo.buscar(laptop_id)
@@ -269,6 +269,9 @@ class RecomendadorController:
 
     def sistemas_disponibles(self) -> tuple[str, ...]:
         return processor.valores_unicos(self._catalogo.listar(), "so")
+
+    def tiendas_disponibles(self) -> tuple[str, ...]:
+        return tuple(t for t in processor.valores_unicos(self._catalogo.listar(), "tienda") if t)
 
     @property
     def historial(self) -> tuple[RegistroConsulta, ...]:

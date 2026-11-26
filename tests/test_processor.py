@@ -132,6 +132,24 @@ def test_cada_rol_elige_segun_su_criterio(catalogo):
     assert especificaciones.gpu_score >= 80
 
 
+def test_la_opcion_economica_nunca_es_mas_cara_que_otra_recomendacion(catalogo):
+    # Caso real: la ganadora global (Swift 14 AI, S/6199) ya era la más barata de las aptas
+    trio = [l for l in catalogo if l.modelo in ("Swift 14 AI", "ThinkPad T14s Gen 6", "ThinkPad P14s Gen 6")]
+    recs = rk.recomendar_por_rol(trio, rk.PESOS_PERFIL["PROGRAMADOR"])
+    economica = next(r for r in recs if "costo" in r.roles)
+    assert economica.laptop.precio == min(l.precio for l in trio)
+    assert "global" in economica.roles
+
+
+@pytest.mark.parametrize("perfil", ["HOGAR", "PROGRAMADOR", "GAMER", "CREATIVO"])
+@pytest.mark.parametrize("desde, hasta", [(0, 10), (20, 40), (60, 90), (90, 108)])
+def test_cada_rol_es_el_mejor_en_su_criterio_entre_las_recomendadas(catalogo, perfil, desde, hasta):
+    candidatas = catalogo[desde:hasta]
+    recs = rk.recomendar_por_rol(candidatas, rk.PESOS_PERFIL[perfil])
+    economica = next(r for r in recs if "costo" in r.roles)
+    assert economica.laptop.precio == min(l.precio for l in candidatas)
+
+
 def test_con_pocas_laptops_los_roles_se_comparten(catalogo):
     dos = catalogo[:2]
     recs = rk.recomendar_por_rol(dos, rk.PESOS_PERFIL["HOGAR"])

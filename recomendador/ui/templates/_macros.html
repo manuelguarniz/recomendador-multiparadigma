@@ -16,7 +16,7 @@ S/ {{ "{:,.0f}".format(precio) }}
 {%- endmacro %}
 
 {% macro comprar(l, clase="boton") -%}
-{% if l.link_compra %}<a class="{{ clase }} comprar" href="{{ l.link_compra }}" target="_blank" rel="noopener noreferrer">Ver en tienda</a>{% endif %}
+{% if l.link_compra %}<a class="{{ clase }} comprar" href="{{ l.link_compra }}" target="_blank" rel="noopener noreferrer">Ver en {{ l.tienda or "tienda" }}</a>{% endif %}
 {%- endmacro %}
 
 {% macro etiquetas_categoria(cats) -%}

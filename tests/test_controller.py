@@ -59,9 +59,10 @@ def test_alternativas_respetan_so_y_marcas(controlador, formulario):
 
 
 def test_alternativas_no_incluyen_marcas_excluidas(controlador, formulario):
-    r = controlador.procesar(formulario(presupuesto=1, pantalla="17+", marcas_excluidas=["Apple"]))
+    # Las únicas 17" de menos de S/2000 son HP y ASUS: al excluirlas hay que ampliar filtros
+    r = controlador.procesar(formulario(presupuesto=1, pantalla="17+", marcas_excluidas=["HP", "ASUS"]))
     assert r.modo == "alternativas"
-    assert r.recomendaciones and all(rec.laptop.marca != "Apple" for rec in r.recomendaciones)
+    assert r.recomendaciones and all(rec.laptop.marca not in ("HP", "ASUS") for rec in r.recomendaciones)
 
 
 def test_sin_resultados_si_el_catalogo_no_tiene_ese_so(catalogo, formulario):

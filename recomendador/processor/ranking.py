@@ -152,8 +152,10 @@ def recomendar_por_rol(laptops: Iterable[Laptop], pesos: Pesos,
                        incumplimientos: Mapping[int, tuple[tuple[str, str], ...]] | None = None
                        ) -> tuple[Recomendacion, ...]:
     """Elige, en orden, la mejor laptop para cada rol (global, costo, jornada,
-    especificaciones) sin repetir. Si ya no quedan laptops distintas, el rol se
-    suma a la que ya lo gana. Devuelve de 0 a 4 recomendaciones que cubren los 4 roles."""
+    especificaciones) sin repetir. Si la mejor para un rol ya fue elegida y ninguna
+    otra la iguala en ese criterio (p. ej. la ganadora global ya es la más barata),
+    el rol se suma a la que ya lo gana: así una «opción económica» nunca cuesta más
+    que otra recomendación. Devuelve de 0 a 4 recomendaciones que cubren los 4 roles."""
     candidatas = tuple(laptops)
     if not candidatas:
         return ()
@@ -163,8 +165,9 @@ def recomendar_por_rol(laptops: Iterable[Laptop], pesos: Pesos,
     def elegir(acumulado: tuple[Recomendacion, ...], rol: str) -> tuple[Recomendacion, ...]:
         usados = frozenset(map(lambda r: r.laptop.id, acumulado))
         orden = sorted(puntuadas, key=claves[rol])
+        mejor_criterio = claves[rol](orden[0])[0]          # criterio propio del rol, sin desempate
         nueva = next(filter(lambda p: p.laptop.id not in usados, orden), None)
-        if nueva is not None:
+        if nueva is not None and (rol == "global" or claves[rol](nueva)[0] <= mejor_criterio):
             return acumulado + (Recomendacion((rol,), nueva),)
         ganadora = orden[0].laptop.id
         return tuple(map(lambda r: replace(r, roles=r.roles + (rol,)) if r.laptop.id == ganadora else r,

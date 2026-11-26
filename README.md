@@ -68,7 +68,7 @@ Abrir http://127.0.0.1:5000
 ### Pruebas y evaluación
 
 ```bash
-pytest -v                       # 130 pruebas: datos, funcional, lógico, wizard, controlador, web y escenarios
+pytest -v                       # 154 pruebas: datos, funcional, lógico, wizard, controlador, web y escenarios
 python evaluacion.py            # tabla de escenarios: rama, n.º de preguntas, perfil, modo, recomendación y tiempos
 python evaluacion.py --rep 100  # más repeticiones por escenario
 ```
@@ -83,11 +83,11 @@ python evaluacion.py --rep 100  # más repeticiones por escenario
 | Web | Flask ≥ 3.0 (Werkzeug, Jinja2) | *Application factory* `create_app()` y un *blueprint* `ui` con plantillas y estáticos |
 | Lógica | miniKanren ≥ 1.0.3 (`import kanren`) | `Relation`, `facts`, `run`, `conde`, `lall`, `membero`, `eq`, `neq` |
 | Funcional | Biblioteca estándar | `functools.reduce`, `map`, `filter`, `lambda`, `dataclasses.replace`, `types.MappingProxyType` |
-| Datos | CSV + memoria, detrás de `Protocol` | [`laptops.csv`](recomendador/data/laptops.csv) (108 laptops), banco de preguntas en [`data/preguntas/`](recomendador/data/preguntas/) (29 preguntas, 95 respuestas, 6 alertas), historial en memoria |
+| Datos | CSV + memoria, detrás de `Protocol` | [`laptops.csv`](recomendador/data/laptops.csv) (194 laptops de 5 tiendas), banco de preguntas en [`data/preguntas/`](recomendador/data/preguntas/) (29 preguntas, 95 respuestas, 6 alertas), historial en memoria |
 | Frontend | HTML + CSS + JS sin frameworks | Wizard adaptativo ([`wizard.js`](recomendador/ui/static/js/wizard.js)), `<progress>` nativo y laptop 3D ([`laptop3d.js`](recomendador/ui/static/js/laptop3d.js), Three.js 0.180 desde CDN) |
 | Pruebas | pytest ≥ 8.0 | Fixtures en [`conftest.py`](tests/conftest.py), pruebas parametrizadas, cliente de pruebas de Flask y catálogos en memoria |
 
-**Catálogo actual:** 108 laptops de 8 marcas (Lenovo 38, ASUS 19, HP 15, Acer 10, Apple 10, MSI 7, Dell 7, Samsung 2). Por sistema operativo: Windows 90, macOS 10 y Linux 8 (los equipos vendidos con FreeDOS se clasifican como Linux). Los precios van de S/1399 a S/25 999. Las 22 laptops originales se conservan; las 86 nuevas son modelos a la venta en Falabella Perú (precio de internet sin tarjeta, consultado el 24-11-2026) e incluyen `link_compra`, el enlace a su ficha. CPU, GPU, RAM, almacenamiento y pantalla salen de la ficha de la tienda; `cpu_score`, `gpu_score`, `pantalla_score`, peso y batería son estimaciones en la misma escala que el catálogo original.
+**Catálogo actual:** 194 laptops de 11 marcas (Lenovo 55, ASUS 47, HP 33, Acer 16, MSI 13, Dell 13, Apple 12, Samsung 2, Chuwi 1, LG 1, Gigabyte 1). Por sistema operativo: Windows 173, macOS 12 y Linux 9 (los equipos vendidos con FreeDOS se clasifican como Linux). Los precios van de S/1399 a S/28 449. Las 22 laptops originales se conservan sin enlace; las 172 nuevas se consultaron el 24-11-2026 e incluyen `link_compra` (enlace a la ficha) y `tienda`: Falabella 86, Tiendamia 34, Plaza Vea 28, La Curacao 13 y Efe 11. El precio es el que muestra cada tienda en su web, sin descuentos con tarjeta; en Tiendamia es el precio del producto importado, **sin** envío ni impuestos de importación. CPU, GPU, RAM, almacenamiento y pantalla salen de la ficha o del título del producto; el peso y la batería salen de la ficha cuando la tienda los publica (Plaza Vea, La Curacao, Efe) y si no se estiman; `cpu_score`, `gpu_score` y `pantalla_score` son estimaciones en la misma escala que el catálogo original. Mercado Libre no se incluyó porque bloquea las consultas automáticas (pide iniciar sesión).
 
 Cada laptop tiene estos campos: `id`, `marca`, `modelo`, `precio`, `cpu`, `cpu_score`, `gpu`, `gpu_score`, `ram_gb`, `almacenamiento_gb`, `pantalla_pulg`, `pantalla_score`, `peso_kg`, `bateria_horas` y `so`.
 
@@ -564,7 +564,7 @@ Si no quedan laptops distintas, el rol se suma a la que ya lo gana.
 
 - Los 7 escenarios de referencia obtienen el perfil y el modo esperados ([`test_escenarios.py`](tests/test_escenarios.py)).
 - Un escolar responde como máximo 9 preguntas; un perfil técnico, como máximo 18.
-- Tiempo del motor < 200 ms por consulta (hoy, con 108 laptops: unos 60 ms en promedio; la primera consulta tarda más porque deduce las categorías del catálogo, que luego se reutilizan).
+- Tiempo del motor < 200 ms por consulta (hoy, con 194 laptops: unos 105 ms en promedio; el escenario más pesado, con 85 laptops aptas, ronda los 285 ms, y la primera consulta tarda más porque deduce las categorías del catálogo, que luego se reutilizan).
 - Toda recomendación muestra el perfil, los requisitos, los filtros duros y los pesos que la produjeron.
 
 ### 6.2 Actores
@@ -674,14 +674,14 @@ Si no quedan laptops distintas, el rol se suma a la que ya lo gana.
 
 | ID | Categoría | Requerimiento | Cómo se verifica |
 |---|---|---|---|
-| RNF01 | Desempeño | *(actualizado)* Wizard + filtrado + inferencia + ranking < 200 ms por consulta con 108 laptops | `python evaluacion.py`: hoy unos 60 ms en promedio |
+| RNF01 | Desempeño | *(actualizado)* Wizard + filtrado + inferencia + ranking < 200 ms por consulta | `python evaluacion.py` con 194 laptops: unos 105 ms en promedio; se supera solo cuando hay muchas laptops aptas (Ingeniero CAD: ~285 ms) |
 | RNF02 | Observabilidad | *(actualizado)* Cada consulta mide `wizard_validacion`, `funcional_filtrado`, `logico_inferencia`, `funcional_ranking` y `total` | `test_tiempos_por_etapa`; panel «Cómo se decidió» |
 | RNF03 | Explicabilidad | Toda recomendación muestra el perfil, los requisitos con su motivo, el perfil de búsqueda y los pesos | `test_recomendacion_se_muestra` |
 | RNF04 | Mantenibilidad / arquitectura | *(actualizado)* Módulos `controller`, `processor`, `logic_rules`, `ui` y `data`; `processor` y `logic_rules` no se importan entre sí; solo `controller` usa los repositorios, y solo a través de sus `Protocol` | Revisar los `import`; sección 3.1 |
 | RNF05 | Paradigma funcional | `processor` solo tiene funciones puras sobre datos inmutables | `test_aplicar_ajustes_no_modifica_la_entrada`, `test_rankear_es_determinista_y_ordenado` |
 | RNF06 | Paradigma lógico | *(actualizado)* Rama, activación, poda, perfiles, requisitos, aptitud, incumplimientos y categorías se deducen con kanren | `test_logic_rules.py` y `test_wizard.py` |
 | RNF07 | Compatibilidad | Python ≥ 3.11; Flask ≥ 3.0; miniKanren ≥ 1.0.3 | `requirements.txt` |
-| RNF08 | Calidad | *(actualizado)* La suite pasa completa (hoy 130 pruebas en unos 8 s) | `pytest -v` |
+| RNF08 | Calidad | *(actualizado)* La suite pasa completa (hoy 154 pruebas en unos 8 s) | `pytest -v` |
 | RNF09 | Usabilidad responsive | Cortes en 900, 700 y 560 px, sin desplazamiento horizontal desde 360 px. El timeline se acomoda en varias filas | `@media` en `estilos.css`; DevTools a 360 px |
 | RNF10 | Accesibilidad | *(actualizado)* `lang="es"`; `aria-current` en la navegación y en la pregunta actual del timeline; `<progress>` nativo; alertas en `<output aria-live>`; foco en el enunciado de cada pregunta; `aria-invalid` en datos personales; `prefers-reduced-motion` | Revisión de plantillas y CSS |
 | RNF11 | Degradación | Sin internet: laptop ilustrada en CSS y fuente del sistema. Sin JavaScript: todas las preguntas en una sola página y el servidor aplica las reglas igual | Probar sin conexión o con JS desactivado |
@@ -717,7 +717,7 @@ Si no quedan laptops distintas, el rol se suma a la que ya lo gana.
 | [`test_logic_rules.py`](tests/test_logic_rules.py) | 19 | Perfiles, requisitos (del perfil y del árbol), SO sugerido, marcas excluidas, aptas vs. incumplidas y categorías |
 | [`test_wizard.py`](tests/test_wizard.py) | 31 | Datos personales, ramas, recorridos, respuestas ignoradas, poda, salto de marcas, preguntas por uso, alertas y mapa de marcas |
 | [`test_controller.py`](tests/test_controller.py) | 16 | Validación, los 4 modos, 4 roles, perfil de búsqueda, historial sin datos personales y tiempos |
-| [`test_web.py`](tests/test_web.py) | 9 | Páginas, pantalla inicial, wizard, resultado con roles, errores 400/404, sin resultados e historial |
+| [`test_web.py`](tests/test_web.py) | 16 | Páginas, pantalla inicial, wizard, resultado con roles, errores 400/404, sin resultados e historial |
 | [`test_escenarios.py`](tests/test_escenarios.py) | 7 | Usuarios completos de punta a punta, incluido un niño de 10 años |
 
 Además, el wizard se recorrió en Chrome (headless) con los tres perfiles de [docs/wizard-adaptativo.md](docs/wizard-adaptativo.md#3-recorridos-comparados): poda, timeline, progreso, alertas y envío.
@@ -726,20 +726,20 @@ Además, el wizard se recorrió en Chrome (headless) con los tres perfiles de [d
 
 | Escenario | Rama | Preguntas | Perfil | Modo | Aptas / candidatas | Mejor match | Puntaje | Wizard | Lógico | Total |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Niño de 10 años, colegio | básica | 9 | ESTUDIANTE | estricto | 5 / 30 | Apple MacBook Neo 13 256 GB | 60 | 11.27 | 19.17 | 30.66 |
-| Gamer, S/5000-7000 | técnica | 18 | GAMER | estricto | 20 / 82 | ASUS TUF Gaming A16 RTX 5060 | 66 | 8.81 | 74.84 | 84.09 |
-| Universitario móvil | básica | 16 | ESTUDIANTE | estricto | 12 / 53 | ASUS Zenbook A14 Snapdragon X | 60 | 11.62 | 46.17 | 58.13 |
-| Adulto mayor, < S/2000 | básica | 15 | HOGAR | flexible | 0 / 8 | ASUS Vivobook Go 14 | 72 | 13.61 | 8.68 | 22.52 |
-| Diseñador con macOS | técnica | 15 | CREATIVO | estricto | 6 / 100 | Apple MacBook Pro 14 M4 Pro | 77 | 8.33 | 62.73 | 71.41 |
-| Ingeniero CAD | técnica | 17 | INGENIERIA | estricto | 50 / 100 | Lenovo Legion 5i Gen 11 RTX 5070 | 79 | 12.25 | 120.16 | 133.17 |
-| Ing. de Sistemas, Windows | técnica | 18 | PROGRAMADOR | estricto | 48 / 82 | Acer Swift 14 AI | 70 | 8.96 | 56.48 | 66.12 |
-| Ing. de Sistemas, macOS | técnica | 17 | PROGRAMADOR | estricto | 6 / 100 | Apple MacBook Pro 14 M4 Pro | 63 | 8.19 | 34.79 | 43.33 |
-| Programador sin Apple | técnica | 17 | PROGRAMADOR | estricto | 55 / 82 | Acer Swift 14 AI | 73 | 11.31 | 67.81 | 79.88 |
-| Gamer, < S/2000 | técnica | 18 | GAMER | flexible | 0 / 8 | ASUS Vivobook Go 14 | 66 | 8.84 | 8.01 | 17.06 |
+| Niño de 10 años, colegio | básica | 9 | ESTUDIANTE | estricto | 9 / 52 | ASUS Zenbook 14 UX3480QA OLED | 57 | 21.05 | 30.68 | 52.07 |
+| Gamer, S/5000-7000 | técnica | 18 | GAMER | estricto | 32 / 143 | Gigabyte AERO X16 RTX 5070 | 70 | 14.26 | 133.16 | 148.16 |
+| Universitario móvil | básica | 16 | ESTUDIANTE | estricto | 19 / 99 | ASUS Zenbook A14 Snapdragon X | 60 | 18.57 | 78.22 | 97.30 |
+| Adulto mayor, < S/2000 | básica | 15 | HOGAR | estricto | 1 / 13 | ASUS Vivobook 16 X1607QA Snapdragon X | 100 | 18.48 | 8.90 | 27.57 |
+| Diseñador con macOS | técnica | 15 | CREATIVO | estricto | 7 / 178 | Apple MacBook Pro 14 M5 Pro | 90 | 12.87 | 82.89 | 96.36 |
+| Ingeniero CAD | técnica | 17 | INGENIERIA | estricto | 85 / 178 | ASUS ROG Flow Z13 2 en 1 | 78 | 19.11 | 264.56 | 284.93 |
+| Ing. de Sistemas, Windows | técnica | 18 | PROGRAMADOR | estricto | 86 / 143 | ASUS TUF Gaming A14 Ryzen AI Max+ | 71 | 15.67 | 133.62 | 150.55 |
+| Ing. de Sistemas, macOS | técnica | 17 | PROGRAMADOR | estricto | 7 / 178 | Apple MacBook Pro 14 M5 Pro | 76 | 12.67 | 42.32 | 55.58 |
+| Programador sin Apple | técnica | 17 | PROGRAMADOR | estricto | 93 / 143 | ASUS TUF Gaming A14 Ryzen AI Max+ | 77 | 18.58 | 152.21 | 172.05 |
+| Gamer, < S/2000 | técnica | 18 | GAMER | flexible | 0 / 13 | ASUS Vivobook 16 X1607QA Snapdragon X | 78 | 14.12 | 8.19 | 22.61 |
 
-Consultas ejecutadas: 300  |  tiempo promedio: 60.64 ms  |  máximo: 292.08 ms (la primera consulta incluye deducir las categorías del catálogo).
+Consultas ejecutadas: 300  |  tiempo promedio: 110.72 ms  |  máximo: 782.92 ms (la primera consulta incluye deducir las categorías del catálogo).
 
-La inferencia lógica sigue siendo la etapa más costosa. Con 108 laptops, `incumple` ordena sus metas de la más selectiva a la menos (primero el requisito y los niveles que no lo cumplen) y las categorías, que solo dependen del catálogo, se deducen una vez y se memorizan. El filtrado y el ranking funcionales siguen por debajo de 1 ms.
+La inferencia lógica sigue siendo la etapa más costosa. Para escalar a 194 laptops: `incumple` ordena sus metas de la más selectiva a la menos; `aptas` e `incumplimientos` reutilizan las permitidas ya deducidas como hechos `permitida_id(L)` y prueban primero los requisitos más exigentes; y las categorías, que solo dependen del catálogo, se deducen una vez y se memorizan. El filtrado y el ranking funcionales siguen por debajo de 1 ms.
 
 ---
 
@@ -759,7 +759,7 @@ recomendador/
     catalogo_csv.py            CatalogoCSV, CatalogoEnMemoria, validar_catalogo
     preguntas_csv.py           PreguntasCSV, leer_crudo, construir_arbol, validar_arbol
     historial_memoria.py       HistorialEnMemoria
-    laptops.csv                base de conocimiento (108 laptops, con link de compra)
+    laptops.csv                base de conocimiento (194 laptops, con tienda y link de compra)
     preguntas/                 banco del wizard en CSV (29 preguntas, 95 respuestas, 6 alertas)
       preguntas.csv · respuestas.csv · reglas_poda.csv · derivados.csv · alertas.csv
   controller/
@@ -802,7 +802,7 @@ tests/                         conftest + 7 archivos de pruebas
 1. ~~**Banco de preguntas adaptativo por perfil.**~~ Implementado como árbol con ramas (sección 5.1). Ya incluye preguntas específicas por perfil (fluidez y streaming para GAMER, tipo de desarrollo, software de ingeniería, edición 4K, IA local, calidad de pantalla). Se agregan más editando solo los CSV de `data/preguntas/` (si el catálogo tiene el atributo).
 2. **Implementar `HistorialSQL` y `CatalogoSQL`** en `recomendador/data/` (SQLite para empezar) y separar el historial por sesión de Flask.
 3. ~~**Validar las dependencias también en el servidor.**~~ Implementado (RF05, RNF15).
-4. ~~**Actualizar el catálogo** con precios de tiendas peruanas.~~ Hecho con Falabella Perú (86 modelos con enlace de compra). Pendiente: reemplazar los puntajes estimados por benchmarks públicos, sumar otras tiendas y refrescar precios periódicamente.
+4. ~~**Actualizar el catálogo** con precios de tiendas peruanas.~~ Hecho con Falabella, Plaza Vea, La Curacao, Efe y Tiendamia (172 modelos con enlace de compra). Pendiente: reemplazar los puntajes estimados por benchmarks públicos, sumar Mercado Libre (requiere su API con credenciales) y refrescar precios periódicamente.
 5. **Servir Three.js y la fuente desde `static/`** para no depender de un CDN.
 6. **Pantallas de administración** del catálogo y del árbol de preguntas, que solo serían viables con la base de datos.
 

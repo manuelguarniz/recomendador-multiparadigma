@@ -72,11 +72,12 @@ def catalogo():
     marca = request.args.get("marca", "")
     so = request.args.get("so", "")
     orden = request.args.get("orden", "precio_asc")
+    tienda = request.args.get("tienda", "")
     ctrl = controlador()
-    return render_template("catalogo.html", laptops=ctrl.catalogo(marca, so, orden),
+    return render_template("catalogo.html", laptops=ctrl.catalogo(marca, so, orden, tienda),
                            categorias=ctrl.categorias(), marcas=ctrl.marcas_disponibles(),
-                           sistemas=ctrl.sistemas_disponibles(),
-                           filtro={"marca": marca, "so": so, "orden": orden})
+                           sistemas=ctrl.sistemas_disponibles(), tiendas=ctrl.tiendas_disponibles(),
+                           filtro={"marca": marca, "so": so, "orden": orden, "tienda": tienda})
 
 
 @bp.get("/laptop/<int:laptop_id>")

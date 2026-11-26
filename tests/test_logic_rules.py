@@ -38,24 +38,28 @@ def test_se_conserva_el_requisito_mas_exigente(catalogo, prefs, base):
 
 def test_principiante_sin_preferencia_de_so_no_recibe_linux(catalogo, prefs, base):
     b = base(prefs(nivel_tecnico=1, so="indiferente"))
-    sistemas = {l.so for l in catalogo if l.id in lr.consultar_permitidas(b)}
+    permitidas = set(lr.consultar_permitidas(b))
+    sistemas = {l.so for l in catalogo if l.id in permitidas}
     assert "LINUX" not in sistemas
 
 
 def test_usuario_avanzado_si_puede_recibir_linux(catalogo, prefs, base):
     b = base(prefs(nivel_tecnico=3, so="indiferente"))
-    sistemas = {l.so for l in catalogo if l.id in lr.consultar_permitidas(b)}
+    permitidas = set(lr.consultar_permitidas(b))
+    sistemas = {l.so for l in catalogo if l.id in permitidas}
     assert "LINUX" in sistemas
 
 
 def test_so_explicito_restringe(catalogo, prefs, base):
     b = base(prefs(so="MACOS"))
-    assert {l.so for l in catalogo if l.id in lr.consultar_permitidas(b)} == {"MACOS"}
+    permitidas = set(lr.consultar_permitidas(b))
+    assert {l.so for l in catalogo if l.id in permitidas} == {"MACOS"}
 
 
 def test_marcas_excluidas_se_descartan(catalogo, prefs, base):
     b = base(prefs(marcas_excluidas=("HP", "Lenovo")))
-    marcas = {l.marca for l in catalogo if l.id in lr.consultar_permitidas(b)}
+    permitidas = set(lr.consultar_permitidas(b))
+    marcas = {l.marca for l in catalogo if l.id in permitidas}
     assert marcas and not marcas & {"HP", "Lenovo"}
 
 

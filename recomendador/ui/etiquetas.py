@@ -64,3 +64,39 @@ def motivo_legible(motivo: str) -> str:
     if motivo in PERFILES:
         return f"porque tu perfil es {PERFILES[motivo][0].lower()}"
     return MOTIVOS.get(motivo, motivo)
+
+
+# ---------------------------------------------------------------------------
+# Reacción animada del resultado (GIF de Tenor, enlazados desde su CDN)
+# ---------------------------------------------------------------------------
+# emoción -> (url del GIF, texto alternativo, frase, página en Tenor)
+EMOCIONES = {
+    "celebracion": ("https://media1.tenor.com/m/cbvieHoVQYoAAAAC/cat-kedi.gif",
+                    "Gato bailando de felicidad", "¡Encontramos tu laptop ideal!",
+                    "https://tenor.com/view/cat-kedi-cat-dance-kedi-dans-dans-eden-kedi-gif-8195392954002915722"),
+    "contento": ("https://media1.tenor.com/m/WsWej1C3ePYAAAAC/yippee-cat-kitty.gif",
+                 "Gato saltando de alegría", "¡Hay laptops que cumplen todo lo que pediste!",
+                 "https://tenor.com/view/yippee-cat-kitty-gif-6540808372197226742"),
+    "pensativo": ("https://media1.tenor.com/m/sF-65FzDeFIAAAAC/cat-pondering-cat.gif",
+                  "Gato pensativo con la pata en la barbilla", "Casi… estas son las que más se acercan.",
+                  "https://tenor.com/view/cat-pondering-cat-thinking-cat-kitten-thinking-gif-12709082163434453074"),
+    "triste": ("https://media1.tenor.com/m/tuzl1hVGlIQAAAAC/sad-cat-sad-cat-meme.gif",
+               "Gato triste mirando hacia arriba", "Nada entró en tu presupuesto o tamaño de pantalla.",
+               "https://tenor.com/view/sad-cat-sad-cat-meme-cute-sad-cat-cry-cat-cat-cry-gif-13181162917049308292"),
+    "llorando": ("https://media1.tenor.com/m/14b3oQe1uw0AAAAC/cat-crying-cat.gif",
+                 "Gato llorando", "No encontramos ninguna laptop con esos filtros.",
+                 "https://tenor.com/view/cat-crying-cat-cat-meme-cat-crying-meme-crying-cat-meme-gif-15530372636024879885"),
+}
+
+PUNTAJE_CELEBRACION = 0.8   # mejor match con 80/100 o más en modo estricto
+
+
+def emocion(modo: str, puntaje: float | None) -> str:
+    """Elige la reacción según qué tan bien salió la búsqueda."""
+    if modo == "sin_resultados" or puntaje is None:
+        return "llorando"
+    if modo == "alternativas":
+        return "triste"
+    if modo == "flexible":
+        return "pensativo"
+    return "celebracion" if puntaje >= PUNTAJE_CELEBRACION else "contento"

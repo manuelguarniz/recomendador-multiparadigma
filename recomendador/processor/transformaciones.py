@@ -152,10 +152,11 @@ ORDENAMIENTOS: dict[str, tuple[Callable[[Laptop], float], bool]] = {
 
 
 def consultar_catalogo(catalogo: Iterable[Laptop], marca: str = "", so: str = "",
-                       orden: str = "precio_asc") -> tuple[Laptop, ...]:
+                       orden: str = "precio_asc", tienda: str = "") -> tuple[Laptop, ...]:
     filtros = (
         (lambda l: l.marca == marca) if marca else (lambda _: True),
         (lambda l: l.so == so) if so else (lambda _: True),
+        (lambda l: l.tienda == tienda) if tienda else (lambda _: True),
     )
     clave, descendente = ORDENAMIENTOS.get(orden, ORDENAMIENTOS["precio_asc"])
     return tuple(sorted(filter(todos(*filtros), catalogo), key=clave, reverse=descendente))
